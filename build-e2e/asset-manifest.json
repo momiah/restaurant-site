@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/static/css/main.ba17183d.css",
+    "main.js": "/static/js/main.3d78aef1.js",
+    "static/js/27.bfeb5a85.chunk.js": "/static/js/27.bfeb5a85.chunk.js",
+    "static/media/instagram-logo-gradient-transparent.png": "/static/media/instagram-logo-gradient-transparent.f49accb6dbb4ee057340.png",
+    "index.html": "/index.html"
+  },
+  "entrypoints": [
+    "static/css/main.ba17183d.css",
+    "static/js/main.3d78aef1.js"
+  ]
+}
