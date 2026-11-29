@@ -31,3 +31,11 @@ src/images/*.psd
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Local emulator secrets (dummy values written by scripts/emulators.sh)
+functions/.secret.local
+# Playwright output
+/test-results/
+/playwright-report/
+/e2e/.auth/
+*-debug.log

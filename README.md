@@ -2,6 +2,24 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Running locally against the Firebase emulators
+
+Nothing here touches the production `menudock-platform` project or real Stripe: the
+emulators run the offline `demo-menudock` project, and the functions use a fake Stripe
+(`functions/fakeStripe.js`), which only switches on in the emulator on a `demo-*` project.
+
+1. Install once: `npm ci`, `npm --prefix functions ci`, `npm --prefix rules-tests ci`.
+2. Start the emulators (Auth, Firestore, Storage, Functions), seeded with demo data:
+   `scripts/emulators.sh start`
+3. In another terminal, start the website against them:
+   `REACT_APP_USE_EMULATORS=1 REACT_APP_RESTAURANT_ID=demo npm start`
+
+The seed (`functions/scripts/seedEmulators.js`) creates restaurants `demo`,
+`demo-stripe-only` (MenuDock fee 0%) and `demo-paused`, a MenuDock admin
+(`admin@menudock.test`) and the `demo` owner (`owner@demo.test`); it prints their
+emulator-only passwords. `REACT_APP_USE_EMULATORS` is ignored by production builds
+unless `REACT_APP_EMULATOR_PROJECT_ID` names a `demo-*` project.
+
 ## Available Scripts
 
 In the project directory, you can run:
