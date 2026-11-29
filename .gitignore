@@ -40,6 +40,7 @@ functions/.secret.local
 /e2e/.auth/
 *-debug.log
 # Local emulator and journey-test output
+# Local emulator and journey-test output
 build-e2e/
 e2e/node_modules/
 e2e/test-results/

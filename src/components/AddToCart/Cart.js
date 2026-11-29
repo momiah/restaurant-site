@@ -121,10 +121,20 @@ const Cart = () => {
 
     // setIsProcessing(true);
 
+    // We check the customer is within the delivery radius using their location. If the
+    // browser can't or won't share it, say so rather than doing nothing.
+    const locationNeeded = () =>
+      setPopup(
+        "📍",
+        "We need your location for delivery",
+        "Allow this site to use your location so we can check we deliver to you, or choose Collection."
+      );
     try {
       // Check if delivery is available
       const location = await getUserLocation();
-      if (location) {
+      if (!location) {
+        locationNeeded();
+      } else {
         const { latitude, longitude } = location;
         const radiusMiles = ordering.deliveryRadiusMiles ?? 2;
         const restaurantLocation = restaurant?.location || {};
@@ -148,6 +158,7 @@ const Cart = () => {
       }
     } catch (error) {
       console.error(error);
+      locationNeeded();
       setIsProcessing(false);
     }
   };
