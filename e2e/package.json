@@ -1,0 +1,13 @@
+{
+  "name": "menudock-website-e2e",
+  "private": true,
+  "description": "Customer journeys on the ordering website, in a real browser against the Firebase emulators (demo-menudock) and the fake Stripe. Never touches production.",
+  "scripts": {
+    "build-site": "cd .. && BUILD_PATH=build-e2e REACT_APP_USE_EMULATORS=1 REACT_APP_EMULATOR_PROJECT_ID=demo-menudock GENERATE_SOURCEMAP=false npx react-scripts build",
+    "test": "playwright test",
+    "journeys": "npm run build-site && ../scripts/emulators.sh exec 'npm --prefix e2e test'"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

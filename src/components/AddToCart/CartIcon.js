@@ -7,7 +7,7 @@ const CartIcon = ({ size, isNavBar }) => {
     const { cartItems, toggleCart } = useCart();
 
     return (
-        <IconContainer onClick={toggleCart}>
+        <IconContainer onClick={toggleCart} data-testid={isNavBar ? "nav-cart" : undefined}>
             <FaShoppingCart size={size} />
             {cartItems.length > 0 && isNavBar && <ItemCount>{cartItems.length}</ItemCount>}
         </IconContainer>
