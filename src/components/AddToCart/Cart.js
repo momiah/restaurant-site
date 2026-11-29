@@ -361,7 +361,7 @@ const Cart = () => {
                           transform: "scale(0.98)", // Slightly scale down the button when clicked
                         },
                       }} onClick={() =>
-                        decreaseQuantity(item.name, item.extras)
+                        decreaseQuantity(item)
                       }/>
                       <FaRegPlusSquare style={{
                         height: "25px",
@@ -373,7 +373,7 @@ const Cart = () => {
                           transform: "scale(0.98)", // Slightly scale down the button when clicked
                         },
                       }}  onClick={() =>
-                        increaseQuantity(item.name, item.extras)
+                        increaseQuantity(item)
                       }/>
                       </div>
                     <p style={{ textAlign: "right", fontWeight: "bold" }}>
