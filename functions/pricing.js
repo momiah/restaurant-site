@@ -105,7 +105,7 @@ function priceCart(menuDocs, cartItems) {
 
 /**
  * Order-level checks the browser also does, repeated here because the browser can
- * be bypassed: order type offered, minimum order, delivery details and area.
+ * be bypassed: order type offered, delivery minimum order, delivery details and area.
  * @param {Object} restaurant Restaurant record.
  * @param {{orderType: string, subtotal: number, customer: Object}} order The order.
  * @return {void}
@@ -116,8 +116,9 @@ function checkOrder(restaurant, {orderType, subtotal, customer}) {
   if (!["Collection", "Delivery"].includes(orderType) || !types.includes(orderType)) {
     throw new PricingError(`${orderType || "That order type"} isn't available from this restaurant.`);
   }
-  if (ordering.minOrder && subtotal < Number(ordering.minOrder)) {
-    throw new PricingError(`The minimum order is £${Number(ordering.minOrder).toFixed(2)}.`);
+  // The minimum order is a delivery setting: collection orders have no minimum.
+  if (orderType === "Delivery" && ordering.minOrder && subtotal < Number(ordering.minOrder)) {
+    throw new PricingError(`The minimum order for delivery is £${Number(ordering.minOrder).toFixed(2)}.`);
   }
   if (!String(customer.name || "").trim()) throw new PricingError("Please add your name.");
   if (String(customer.contactNumber || "").replace(/\D/g, "").length < 11) {
