@@ -9,7 +9,7 @@ test.beforeEach(reseed);
 
 test("collection order: menu → basket → checkout → paid → live progress", async ({ page }) => {
   await openMenu(page);
-  await expect(page.getByRole("heading", { name: "TACOS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tacos", level: 2 })).toBeVisible();
 
   // 2 × Soft Taco (£2.15) + Sour Cream (£0.40), Beef; 1 × Pepsi Max (£1.20)
   await addItem(page, { name: "Soft Taco", extras: ["Sour Cream"], protein: "Beef", quantity: 2 });
