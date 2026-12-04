@@ -142,12 +142,4 @@ const Status = styled.p({
   margin: "20px 0",
 });
 
-const CategoryImage = styled.img({
-  width: '100%', // Set to 100% to fill the container
-  height: '100%', // Set to 100% to fill the container
-  objectFit: 'contain', // Scale the image while maintaining aspect ratio
-  objectPosition: 'center', // Center the image within the container,
-  
-});
-
 export default Menu;

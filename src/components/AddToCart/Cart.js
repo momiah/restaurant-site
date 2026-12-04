@@ -570,19 +570,6 @@ const OrderTypeOption = styled.div({
   },
 });
 
-const QuantityButton = styled.button({
-  height: "25px",
-  width: "25px",
-  border: "1px solid black",
-  backgroundColor: "#171717",
-  color: "white",
-  fontSize: 20,
-  "&:active": {
-    backgroundColor: "#333", // Darker color when the button is clicked
-    transform: "scale(0.98)", // Slightly scale down the button when clicked
-  },
-});
-
 const CartContainer = styled.div({
   backgroundColor: "white",
   padding: "60px 20px 20px 20px",
@@ -639,23 +626,6 @@ const CartItem = styled.div({
     fontSize: "0.7rem",
     width: "90%",
     marginLeft: 20,
-  },
-});
-
-const CloseButton = styled.button({
-  position: "absolute",
-  top: "10px",
-  right: "10px",
-  background: "none",
-  border: "none",
-  fontSize: "1.5rem",
-  cursor: "pointer",
-  "@media (max-width: 767px)": {
-    fontSize: "1.2rem",
-  },
-  "&:active": {
-    backgroundColor: "#333", // Darker color when the button is clicked
-    transform: "scale(0.98)", // Slightly scale down the button when clicked
   },
 });
 
