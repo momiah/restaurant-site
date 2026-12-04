@@ -24,7 +24,7 @@ const ItemDetails = ({
 
   const [totalPrice, setTotalPrice] = useState(price);
   const [quantity, setQuantity] = useState(0);
-  const { addToCart, toggleCart, cartItems, setCartItems } = useCart();
+  const { addToCart, toggleCart } = useCart();
   const { restaurant } = useRestaurant();
   const takingOrders = isTakingOrders(restaurant);
 
@@ -128,45 +128,32 @@ const ItemDetails = ({
       return extra;
     });
 
-    if (protein && selectedProtein === null) {
+    // Only ask for a choice the item actually offers (menus store "no choice" as []).
+    const offers = (choices) => Array.isArray(choices) && choices.length > 0;
+    if (offers(protein) && selectedProtein === null) {
       alert("Please select a protein");
       return
     }
-
-    if (secondProtein && secondSelectedProtein === null) {
+    if (offers(secondProtein) && secondSelectedProtein === null) {
       alert("Please select a second protein");
       return
     }
-    if (thirdProtein && thirdSelectedProtein === null) {
+    if (offers(thirdProtein) && thirdSelectedProtein === null) {
       alert("Please select a third protein");
       return
     }
 
-    const existingItemIndex = cartItems.findIndex(
-      (item) =>
-        item.name === name &&
-        JSON.stringify(item.extras) === JSON.stringify(selectedExtrasWithPrice)
-    );
-
-    if (existingItemIndex !== -1) {
-      // If the item with the same extras already exists in the cart, update its quantity
-      const updatedItems = [...cartItems];
-      updatedItems[existingItemIndex].quantity += 1;
-      setCartItems(updatedItems);
-    } else {
-      // If not, add it as a new item
-      addToCart({
-        name,
-        description,
-        price: totalPrice,
-        extras: selectedExtrasWithPrice,
-        protein: selectedProtein,
-        secondProtein: secondSelectedProtein,
-        thirdProtein: thirdSelectedProtein,
-        quantity: 1, // Set initial quantity to 1
-        image,
-      });
-    }
+    // Same item, extras and proteins: one more of that line; otherwise a new line.
+    addToCart({
+      name,
+      description,
+      price: totalPrice,
+      extras: selectedExtrasWithPrice,
+      protein: selectedProtein,
+      secondProtein: secondSelectedProtein,
+      thirdProtein: thirdSelectedProtein,
+      image,
+    });
 
     setQuantity((prevQuantity) => prevQuantity + 1);
   };

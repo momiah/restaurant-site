@@ -4,6 +4,16 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 const CART_STORAGE_KEY = 'cartItems';
 const CartContext = createContext();
 
+// Two basket entries are the same line only if everything the kitchen makes is the
+// same: the item, its extras and its protein choices. A Beef taco and a Chicken taco
+// are two lines.
+export const sameLine = (a, b) =>
+    a.name === b.name &&
+    JSON.stringify(a.extras || []) === JSON.stringify(b.extras || []) &&
+    (a.protein || null) === (b.protein || null) &&
+    (a.secondProtein || null) === (b.secondProtein || null) &&
+    (a.thirdProtein || null) === (b.thirdProtein || null);
+
 export const useCart = () => {
     return useContext(CartContext);
 };
@@ -30,35 +40,28 @@ export const CartProvider = ({ children }) => {
         }, [cartItems]);
 
     const addToCart = (item) => {
-        const existingItemIndex = cartItems.findIndex(cartItem => 
-            cartItem.name === item.name && 
-            JSON.stringify(cartItem.extras) === JSON.stringify(item.extras)
+        setCartItems(prevItems =>
+            prevItems.some(cartItem => sameLine(cartItem, item))
+                ? prevItems.map(cartItem => sameLine(cartItem, item) ? { ...cartItem, quantity: cartItem.quantity + 1 } : cartItem)
+                : [...prevItems, { ...item, quantity: 1 }]
         );
-    
-        if (existingItemIndex !== -1) {
-            const updatedItems = [...cartItems];
-            updatedItems[existingItemIndex].quantity += 1;
-            setCartItems(updatedItems);
-        } else {
-            setCartItems(prevItems => [...prevItems, { ...item, quantity: 1 }]);
-        }
     };
     
 
-    const increaseQuantity = (itemName, extras) => {
-        setCartItems(prevItems => 
-            prevItems.map(item => 
-                item.name === itemName && JSON.stringify(item.extras) === JSON.stringify(extras)
+    const increaseQuantity = (line) => {
+        setCartItems(prevItems =>
+            prevItems.map(item =>
+                sameLine(item, line)
                     ? { ...item, quantity: item.quantity + 1 }
                     : item
             )
         );
     };
     
-    const decreaseQuantity = (itemName, extras) => {
+    const decreaseQuantity = (line) => {
         setCartItems(prevItems => 
             prevItems.reduce((acc, item) => {
-                if (item.name === itemName && JSON.stringify(item.extras) === JSON.stringify(extras)) {
+                if (sameLine(item, line)) {
                     if (item.quantity > 1) {
                         acc.push({ ...item, quantity: item.quantity - 1 });
                     } else if (window.confirm('Do you want to remove this item from the cart?')) {
