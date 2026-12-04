@@ -8,6 +8,7 @@ import {
 } from "../../LocationVerifier/LocationVerifier";
 import { useRestaurant } from "../../restaurant/RestaurantContext";
 import Popup from "../Modals/Popup";
+import { isTakingOrders } from "../../restaurant/ordering";
 import { IoMdCloseCircleOutline } from "react-icons/io";
 import { FaRegPlusSquare, FaRegMinusSquare } from "react-icons/fa";
 import { CiSquareMinus, CiSquarePlus } from "react-icons/ci";
@@ -22,6 +23,7 @@ const Cart = () => {
   } = useCart();
   const { restaurant, restaurantId } = useRestaurant();
   const ordering = restaurant?.ordering || {};
+  const takingOrders = isTakingOrders(restaurant);
   const [isCartExpanded, setIsCartExpanded] = useState(false);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -230,6 +232,7 @@ const Cart = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!takingOrders) return;
 
     if (formData.orderType === "Delivery") {
       handleDeliverySubmit();
@@ -496,8 +499,8 @@ const Cart = () => {
             </CustomerDetailsContainer>
 
             <Total>Total: £{total.toFixed(2)}</Total>
-            <CheckoutButton type="submit" disabled={isProcessing}>
-              {isProcessing ? "Processing..." : "Go To Checkout"}
+            <CheckoutButton type="submit" disabled={isProcessing || !takingOrders}>
+              {!takingOrders ? "Not taking orders right now" : isProcessing ? "Processing..." : "Go To Checkout"}
             </CheckoutButton>
           </CheckoutInfo>
         </InnerContainer>
@@ -740,6 +743,7 @@ const CustomerDetailsContainer = styled.div({
 
 const CheckoutButton = styled.button({
   cursor: "pointer",
+  "&:disabled": { backgroundColor: "#8a8a8a", cursor: "not-allowed" },
   backgroundColor: "#171717",
   borderRadius: 7,
   height: 20,
