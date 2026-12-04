@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { useCart } from "../../AddToCart/CartContext";
 import CartIcon from "../../AddToCart/CartIcon";
+import { useRestaurant } from "../../../restaurant/RestaurantContext";
+import { isTakingOrders } from "../../../restaurant/ordering";
 
 const ItemDetails = ({
   name,
@@ -23,6 +25,8 @@ const ItemDetails = ({
   const [totalPrice, setTotalPrice] = useState(price);
   const [quantity, setQuantity] = useState(0);
   const { addToCart, toggleCart } = useCart();
+  const { restaurant } = useRestaurant();
+  const takingOrders = isTakingOrders(restaurant);
 
   // useEffect(() => {
   //   if(!selectedExtras && !proteins && !secondProteins){
@@ -273,7 +277,9 @@ const ItemDetails = ({
       <Total>£{totalPrice.toFixed(2)}</Total>
 
       <ButtonContainer>
-        <AddToCart onClick={handleAddToCart}>Add To Cart</AddToCart>
+        <AddToCart onClick={handleAddToCart} disabled={!takingOrders}>
+          {takingOrders ? "Add To Cart" : "Not taking orders"}
+        </AddToCart>
         <CartButtonContainer onClick={handleCartIconClick}>
           {" "}
           {/* Add onClick handler here */}
@@ -367,6 +373,7 @@ const Checkbox = styled.input({
 
 const AddToCart = styled.button({
   backgroundColor: "#171717",
+  "&:disabled": { backgroundColor: "#8a8a8a", cursor: "not-allowed" },
   borderRadius: 7,
   width: "80%",
   height: 40,
