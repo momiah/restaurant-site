@@ -44,7 +44,7 @@ test("a threshold of 0 means delivery is always free", async ({ page }) => {
   expect((await fakeSession(id)).params.shipping_options).toEqual([]);
 });
 
-test("the minimum order is enforced", async ({ page }) => {
+test("the minimum order is enforced on delivery", async ({ page }) => {
   await openMenu(page);
   await addItem(page, { name: "Pepsi Max" }); // £1.20, under the £5 minimum
   await openCart(page);
@@ -52,9 +52,18 @@ test("the minimum order is enforced", async ({ page }) => {
   await page.getByRole("button", { name: "Go To Checkout" }).click();
 
   await expect(page.getByRole("heading", { name: "We couldn't start your payment" })).toBeVisible();
-  await expect(page.getByText("The minimum order is £5.00.")).toBeVisible();
+  await expect(page.getByText("The minimum order for delivery is £5.00.")).toBeVisible();
   await page.screenshot({ path: "test-results/delivery-minimum-order.png" });
   expect((await db.collection("orders").get()).size).toBe(0);
+});
+
+test("collection has no minimum order", async ({ page }) => {
+  await openMenu(page);
+  await addItem(page, { name: "Pepsi Max" }); // £1.20, under the £5 delivery minimum
+  await openCart(page);
+  await fillDetails(page, { orderType: "Collection" });
+  await goToFakeStripe(page);
+  await expect(page.getByTestId("amount-total")).toHaveText("£1.20");
 });
 
 test("a postcode outside the delivery area is refused", async ({ page }) => {

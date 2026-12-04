@@ -8,6 +8,7 @@
     "journeys": "npm run build-site && ../scripts/emulators.sh exec 'npm --prefix e2e test'"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "firebase-tools": "^15.34.1"
   }
 }

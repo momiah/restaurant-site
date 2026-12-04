@@ -143,7 +143,7 @@ async function addItem(page, { name, extras = [], protein, quantity = 1 }) {
 
 async function openCart(page) {
   await page.getByTestId("nav-cart").click();
-  await expect(page.getByRole("button", { name: /Go To Checkout/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Go To Checkout|Not taking orders right now/ })).toBeVisible();
 }
 
 async function fillDetails(page, { orderType = "Collection", name = "Ann Customer", phone = "07700900123", address = "1 High Street", postCode = "E1 6AN" } = {}) {

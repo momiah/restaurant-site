@@ -61,13 +61,12 @@ test("a Beef taco and a Chicken taco stay separate lines all the way to the kitc
   await openMenu(page);
   await addItem(page, { name: "Soft Taco", protein: "Beef" });
   await addItem(page, { name: "Soft Taco", protein: "Chicken" });
-  await addItem(page, { name: "Pepsi Max" }); // over the £5 minimum
   await openCart(page);
   await fillDetails(page);
   await goToFakeStripe(page);
   const order = await latestOrder("demo");
   expect(order.orderItems.map((l) => [l.name, l.protein || null, l.quantity])).toEqual([
-    ["Soft Taco", "Beef", 1], ["Soft Taco", "Chicken", 1], ["Pepsi Max", null, 1],
+    ["Soft Taco", "Beef", 1], ["Soft Taco", "Chicken", 1],
   ]);
 });
 
