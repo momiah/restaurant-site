@@ -1,421 +1,258 @@
-import React, { useState, useEffect } from "react";
+// The item sheet's contents: photo, name, description, the option groups and a
+// footer with a quantity stepper and an "Add 2 to basket · £5.10" button.
+//
+// Follows the pattern customers know from Uber Eats and Deliveroo:
+// - each group says whether it's required ("Required · Choose 1") or optional
+//   ("Optional · Choose any"), and required choices come first;
+// - every option row is one big tap target, with its extra cost on the right;
+// - the button shows the live total, and a missing required choice is pointed out
+//   in the sheet itself (no pop-up alerts);
+// - adding closes the sheet and confirms with a short message, so each tap adds
+//   exactly what's on screen and a new choice always starts from a clean sheet.
+import React, { useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { useCart } from "../../AddToCart/CartContext";
-import CartIcon from "../../AddToCart/CartIcon";
 import { useRestaurant } from "../../../restaurant/RestaurantContext";
 import { isTakingOrders } from "../../../restaurant/ordering";
+import {
+  emptySelection, formatPounds, missingGroups, optionGroups, toCartLine, unitPrice,
+} from "./itemOptions";
 
-const ItemDetails = ({
-  name,
-  description,
-  price,
-  extras,
-  protein,
-  secondProtein,
-  thirdProtein,
-  image,
-}) => {
-  const [selectedExtras, setSelectedExtras] = useState([]);
-  // const [proteins, setProteins] = useState([])
-  // const [secondProteins, setSecondProteins] = useState([])
-  const [selectedProtein, setSelectedProtein] = useState(null);
-  const [secondSelectedProtein, setSecondSelectedProtein] = useState(null);
-  const [thirdSelectedProtein, setThirdSelectedProtein] = useState(null);
+const MAX_QUANTITY = 50; // the server refuses more than this per line
 
-  const [totalPrice, setTotalPrice] = useState(price);
-  const [quantity, setQuantity] = useState(0);
-  const { addToCart, toggleCart } = useCart();
+const ItemDetails = ({ item, photo, titleId, onAdded = () => {} }) => {
+  const groups = useMemo(() => optionGroups(item), [item]);
+  const [selection, setSelection] = useState(() => emptySelection(groups));
+  const [quantity, setQuantity] = useState(1);
+  const [showMissing, setShowMissing] = useState(false);
+  const groupRefs = useRef({});
+  const { addToCart } = useCart();
   const { restaurant } = useRestaurant();
   const takingOrders = isTakingOrders(restaurant);
 
-  // useEffect(() => {
-  //   if(!selectedExtras && !proteins && !secondProteins){
-  //     setTotalPrice(price)
-  //   }
-  // }, [selectedExtras, proteins, secondProteins, price])
+  const missing = missingGroups(groups, selection);
+  const total = unitPrice(item, groups, selection) * quantity;
 
-  useEffect(() => {
-    let extrasPrice = 0;
-    selectedExtras.forEach((extraType) => {
-      const extra = extras.find((e) => e.type === extraType);
-      if (extra) {
-        extrasPrice += extra.price;
-      }
-  
-    });
-    setTotalPrice(price + extrasPrice);
-  }, [selectedExtras, price, extras]);
-
-  //   useEffect(() => {
-  //     // Calculate the total price of all selected proteins
-  //     const proteinPrices = proteins.map((protein) => protein.price || 0);
-  //     // Calculate the total price including extras and protein prices
-  //     const newTotalPrice = price + proteinPrices[0];
-  //     setTotalPrice(newTotalPrice);
-  // }, [price, proteins]);
-
-  //   useEffect(() => {
-  //     // Calculate the total price of all selected proteins
-  //     const proteinPrices = secondProteins.map((protein) => protein.price || 0);
-
-  //     // Calculate the total price including extras and protein prices
-  //     const newTotalPrice = price + proteinPrices[0];
-  //     setTotalPrice(newTotalPrice);
-  // }, [price, secondProteins]);
-
-  const handleExtraChange = (extraType) => {
-    if (selectedExtras.includes(extraType)) {
-      setSelectedExtras((prevExtras) =>
-        prevExtras.filter((e) => e !== extraType)
-      );
-    } else {
-      setSelectedExtras((prevExtras) => [...prevExtras, extraType]);
-    }
-  };
-
-  const handleProtein = (selectedProteinType) => {
-    setSelectedProtein(selectedProteinType);
-    // const proteinType = protein.filter((p) => p.type === selectedProteinType);
-
-    // const proteinPrices = proteinType.map((protein) => protein.price || 0);
-    // const newTotalPrice = price + proteinPrices[0];
-    // setTotalPrice(newTotalPrice);
-  };
-
-  const handleSecondProtein = (secondSelectedProteinType) => {
-    setSecondSelectedProtein(secondSelectedProteinType);
-    // const proteinType = protein.filter(p => p.type === secondSelectedProteinType)
-    // setSecondProteins(proteinType)
-  };
-  const handlThirdProtein = (thirdSelectedProteinType) => {
-    setThirdSelectedProtein(thirdSelectedProteinType);
-    // const proteinType = protein.filter(p => p.type === secondSelectedProteinType)
-    // setSecondProteins(proteinType)
-  };
-
-  //   const handleProteinChange = (selectedProteinType) => {
-  //     const selectedProtein = protein.find((p) => p.type === selectedProteinType);
-  //     if (selectedProtein) {
-  //         const proteinPrice = selectedProtein.price ? selectedProtein.price : 0;
-  //         if (selectedProtein.type === 'Beef') {
-  //             setTotalPrice(totalPrice + proteinPrice);
-  //         } else {
-  //             setTotalPrice(price); // Use the initial price state here
-  //         }
-  //         setSelectedProtein(selectedProteinType);
-  //     }
-  // };
-
-  // const handleSecondProteinChange = (selectedProteinType) => {
-  //   const selectedProtein = protein.find((p) => p.type === selectedProteinType);
-  //   if (selectedProtein) {
-  //       const proteinPrice = selectedProtein.price ? selectedProtein.price : 0;
-  //       if (selectedProtein.type === 'Beef') {
-  //           // If beef is selected, add its price to the total
-  //           setTotalPrice(totalPrice + proteinPrice);
-  //       } else {
-  //           // If another protein is selected, subtract the beef price from the total
-  //           const beefPrice = protein.find((p) => p.type === 'Beef').price || 0;
-  //           setTotalPrice(totalPrice - beefPrice + proteinPrice);
-  //       }
-  //       setSecondSelectedProtein(selectedProteinType);
-  //   }
-  // };
-
-  const handleAddToCart = () => {
-    const selectedExtrasWithPrice = selectedExtras.map((extraType) => {
-      const extra = extras.find((e) => e.type === extraType);
-      return extra;
+  const choose = (group, type) =>
+    setSelection((prev) => {
+      if (!group.multiple) return { ...prev, [group.key]: type };
+      const list = prev[group.key] || [];
+      return { ...prev, [group.key]: list.includes(type) ? list.filter((t) => t !== type) : [...list, type] };
     });
 
-    // Only ask for a choice the item actually offers (menus store "no choice" as []).
-    const offers = (choices) => Array.isArray(choices) && choices.length > 0;
-    if (offers(protein) && selectedProtein === null) {
-      alert("Please select a protein");
-      return
+  const handleAdd = () => {
+    if (missing.length > 0) {
+      setShowMissing(true);
+      const first = groupRefs.current[missing[0].key];
+      if (first && first.scrollIntoView) first.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
-    if (offers(secondProtein) && secondSelectedProtein === null) {
-      alert("Please select a second protein");
-      return
-    }
-    if (offers(thirdProtein) && thirdSelectedProtein === null) {
-      alert("Please select a third protein");
-      return
-    }
-
-    // Same item, extras and proteins: one more of that line; otherwise a new line.
-    addToCart({
-      name,
-      description,
-      price: totalPrice,
-      extras: selectedExtrasWithPrice,
-      protein: selectedProtein,
-      secondProtein: secondSelectedProtein,
-      thirdProtein: thirdSelectedProtein,
-      image,
-    });
-
-    setQuantity((prevQuantity) => prevQuantity + 1);
-  };
-
-  const handleCartIconClick = () => {
-    toggleCart(true); // Open the cart when the cart icon is clicked
+    const line = toCartLine(item, groups, selection);
+    addToCart(line, quantity);
+    onAdded({ line, quantity });
   };
 
   return (
-    <DetailsContainer>
-      <Title>{name}</Title>
-      <p>{description}</p>
+    <>
+      <Body>
+        {photo}
+        <Header>
+          <Title id={titleId}>{item.name}</Title>
+          <BasePrice>{formatPounds(item.price)}</BasePrice>
+          {item.description && <Description>{item.description}</Description>}
+        </Header>
 
+        {groups.map((group) => {
+          const unanswered = showMissing && missing.includes(group);
+          const done = group.required && !!selection[group.key];
+          return (
+            <Group
+              key={group.key}
+              ref={(el) => { groupRefs.current[group.key] = el; }}
+              role={group.multiple ? "group" : "radiogroup"}
+              aria-labelledby={`${titleId}-${group.key}`}
+            >
+              <GroupHeader $alert={unanswered}>
+                <div>
+                  <GroupTitle id={`${titleId}-${group.key}`}>{group.title}</GroupTitle>
+                  <GroupRule>{group.required ? "Choose 1" : "Choose any"}</GroupRule>
+                </div>
+                <Badge $kind={done ? "done" : unanswered ? "alert" : group.required ? "required" : "optional"}>
+                  {done ? "✓ Chosen" : group.required ? "Required" : "Optional"}
+                </Badge>
+              </GroupHeader>
+              {unanswered && <Hint role="alert">Please choose one to continue.</Hint>}
+              {group.options.map((option) => {
+                const checked = group.multiple
+                  ? (selection[group.key] || []).includes(option.type)
+                  : selection[group.key] === option.type;
+                const inputId = `${titleId}-${group.key}-${option.type}`.replace(/[^A-Za-z0-9_-]/g, "-");
+                return (
+                  <Option key={option.type} htmlFor={inputId} $checked={checked}>
+                    <input
+                      id={inputId}
+                      type={group.multiple ? "checkbox" : "radio"}
+                      name={`${titleId}-${group.key}`}
+                      value={option.type}
+                      checked={checked}
+                      onChange={() => choose(group, option.type)}
+                    />
+                    <OptionName>{option.type}</OptionName>
+                    {option.price > 0 && <OptionPrice>+{formatPounds(option.price)}</OptionPrice>}
+                  </Option>
+                );
+              })}
+            </Group>
+          );
+        })}
+      </Body>
 
-      <div>
-        {extras &&
-          extras.length > 0 && ( // Check if extras exist and has data
-            <ExtrasContainer>
-              {extras.map((extra) => (
-                <Extra key={extra.type}>
-                  <div>
-                    <p style={{ fontWeight: "bold", marginBottom: 10 }}>
-                      {extra.type}
-                    </p>
-                    <p style={{ fontSize: "10px", margin: 0, color: "green" }}>
-                      +£{extra.price.toFixed(2)}
-                    </p>
-                  </div>
-
-                  <Checkbox
-                    type="checkbox"
-                    value={extra.type}
-                    checked={selectedExtras.includes(extra.type)}
-                    onChange={() => handleExtraChange(extra.type)}
-                  />
-                </Extra>
-              ))}
-            </ExtrasContainer>
+      <Footer>
+        <Stepper aria-label="Quantity">
+          <StepButton type="button" aria-label="One fewer" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1}>−</StepButton>
+          <Count aria-live="polite" data-testid="item-quantity">{quantity}</Count>
+          <StepButton type="button" aria-label="One more" onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))} disabled={quantity >= MAX_QUANTITY}>+</StepButton>
+        </Stepper>
+        <AddButton type="button" onClick={handleAdd} disabled={!takingOrders}>
+          {takingOrders ? (
+            <>
+              <span>Add {quantity} to basket</span>
+              <span>{formatPounds(total)}</span>
+            </>
+          ) : (
+            <span>Not taking orders</span>
           )}
-        {protein &&
-          protein.length > 0 && ( // Check if extras exist and has data
-            <ExtrasContainer>
-              <h3>
-                {secondProtein
-                  ? "Choose your first protein"
-                  : "Choose your protein"}
-              </h3>
-              {protein.map((protein) => (
-                <Extra key={protein.type}>
-                  <div>
-                    <p style={{ fontWeight: "bold", marginBottom: 10 }}>
-                      {protein.type}
-                    </p>
-                    <p style={{ fontSize: "10px", margin: 0, color: "green" }}>
-                      {protein.price ? `+£${protein.price?.toFixed(2)}` : null}
-                    </p>
-                  </div>
-
-                  <Checkbox
-                    type="radio"
-                    value={protein.type}
-                    checked={selectedProtein === protein.type}
-                    onChange={() => handleProtein(protein.type)}
-                  />
-                </Extra>
-              ))}
-            </ExtrasContainer>
-          )}
-        {secondProtein &&
-          secondProtein.length > 0 && ( // Check if extras exist and has data
-            <ExtrasContainer>
-              {secondProtein && <h3>Choose your second protein</h3>}
-              {secondProtein.map((protein) => (
-                <Extra key={protein.type}>
-                  <div>
-                    <p style={{ fontWeight: "bold", marginBottom: 10 }}>
-                      {protein.type}
-                    </p>
-                    <p style={{ fontSize: "10px", margin: 0, color: "green" }}>
-                      {protein.price ? `+£${protein.price?.toFixed(2)}` : null}
-                    </p>
-                  </div>
-
-                  <Checkbox
-                    type="radio"
-                    value={protein.type}
-                    checked={secondSelectedProtein === protein.type}
-                    onChange={() => handleSecondProtein(protein.type)}
-                  />
-                </Extra>
-              ))}
-            </ExtrasContainer>
-          )}
-        {thirdProtein &&
-          thirdProtein.length > 0 && ( // Check if extras exist and has data
-            <ExtrasContainer>
-              {thirdProtein && <h3>Choose your third protein</h3>}
-              {thirdProtein.map((protein) => (
-                <Extra key={protein.type}>
-                  <div>
-                    <p style={{ fontWeight: "bold", marginBottom: 10 }}>
-                      {protein.type}
-                    </p>
-                    <p style={{ fontSize: "10px", margin: 0, color: "green" }}>
-                      {protein.price ? `+£${protein.price?.toFixed(2)}` : null}
-                    </p>
-                  </div>
-
-                  <Checkbox
-                    type="radio"
-                    value={protein.type}
-                    checked={thirdSelectedProtein === protein.type}
-                    onChange={() => handlThirdProtein(protein.type)}
-                  />
-                </Extra>
-              ))}
-            </ExtrasContainer>
-          )}
-      </div>
-
-      <Total>£{totalPrice.toFixed(2)}</Total>
-
-      <ButtonContainer>
-        <AddToCart onClick={handleAddToCart} disabled={!takingOrders}>
-          {takingOrders ? "Add To Cart" : "Not taking orders"}
-        </AddToCart>
-        <CartButtonContainer onClick={handleCartIconClick}>
-          {" "}
-          {/* Add onClick handler here */}
-          <CartIcon />
-          <QuantityDisplay>{quantity}</QuantityDisplay>
-        </CartButtonContainer>
-      </ButtonContainer>
-    </DetailsContainer>
+        </AddButton>
+      </Footer>
+    </>
   );
 };
 
-const Title = styled.h2({
-  "@media (max-width: 480px)": {
-    margin: "0",
-  },
-  "@media (min-width: 480px)": {
-    margin: "15px 0",
-  },
+const Body = styled.div({
+  flex: "1 1 auto",
+  minHeight: 0,
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+  WebkitOverflowScrolling: "touch",
+  paddingBottom: 8,
 });
 
-const Total = styled.h3({
-  "@media (max-width: 480px)": {
-    margin: "20px 0",
-    marginBottom: "20px",
-  },
-  "@media (min-width: 480px)": {
-    margin: "15px 0",
-  },
-});
+const Header = styled.div({ padding: "16px 20px 8px" });
 
-const DetailsContainer = styled.div({
-  width: "60%",
-  minWidth: 0,
-  padding: "20px",
+const Title = styled.h2({ margin: 0, fontSize: "1.4rem", lineHeight: 1.25 });
+
+const BasePrice = styled.p({ margin: "6px 0 0", fontWeight: 600, fontSize: "1rem" });
+
+const Description = styled.p({ margin: "8px 0 0", color: "#5c5c5c", fontSize: "0.95rem", lineHeight: 1.5 });
+
+const Group = styled.section({ marginTop: 8, scrollMarginTop: 8 });
+
+const GroupHeader = styled.div(({ $alert }) => ({
   display: "flex",
-  flexDirection: "column",
-  justifyContent: "space-between",
-  boxSizing: "border-box",
-  "@media (max-width: 1024px)": {
-    alignSelf: "stretch",
-  },
-  "@media (max-width: 480px)": {
-    width: "100%",
-    flexDirection: "column",
-    padding: "0 10px 0 10px",
-    overflow: "auto",
-  },
-  "@media (min-width: 480px) and (max-width: 767px)": {
-    width: "100%",
-    flexDirection: "column",
-    padding: "0 20px 20px 20px",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    width: "75%",
-    flexDirection: "column",
-  },
-  "@media (min-width: 1025px) and (max-width: 1920px)": {
-    fontSize: "0.9rem", // Reduce font size slightly
-    width: "50%", // Adjust width to give more space
-  },
-});
-
-const ExtrasContainer = styled.div({
-  display: "flex",
-  justifyContent: "center",
-  flexDirection: "column",
-  gap: "10px",
-  borderTop: "1px solid #E2E2E2",
-  borderBottom: "1px solid #E2E2E2",
-  "@media (max-width: 480px)": {
-    padding: "10px 0 20px",
-  },
-  "@media (min-width: 480px)": {
-    padding: "20px 0",
-  },
-});
-
-const Extra = styled.div({
-  display: "flex",
-  justifyContent: "space-between",
   alignItems: "center",
-});
+  justifyContent: "space-between",
+  gap: 12,
+  padding: "12px 20px",
+  background: $alert ? "#fdecec" : "#f5f5f5",
+  transition: "background-color 120ms ease",
+}));
 
-const Checkbox = styled.input({
-  width: "25px",
-  height: "25px",
-  cursor: "pointer",
+const GroupTitle = styled.h3({ margin: 0, fontSize: "1rem" });
+
+const GroupRule = styled.p({ margin: "2px 0 0", fontSize: "0.85rem", color: "#5c5c5c" });
+
+const badgeColours = {
+  required: { background: "#171717", color: "#ffffff" },
+  optional: { background: "transparent", color: "#5c5c5c" },
+  done: { background: "#e3f3e3", color: "#1d6b1d" },
+  alert: { background: "#c62828", color: "#ffffff" },
+};
+
+const Badge = styled.span(({ $kind }) => ({
   flexShrink: 0,
-  margin: "0 2px 0 12px",
-});
+  fontSize: "0.78rem",
+  fontWeight: 600,
+  padding: "4px 10px",
+  borderRadius: 999,
+  ...badgeColours[$kind],
+}));
 
-const AddToCart = styled.button({
-  backgroundColor: "#171717",
-  "&:disabled": { backgroundColor: "#8a8a8a", cursor: "not-allowed" },
-  borderRadius: 7,
-  width: "80%",
-  height: 40,
-  color: "white",
-  fontWeight: "bold",
-  transition: "background-color 0.3s ease, transform 0.3s ease",
-  "@media (max-width: 767px)": {
-    width: "77%",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    width: "73%",
-  },
-  "@media (min-width: 1025px) and (max-width: 1920px)": {
-    width: "75%",
-  },
-  "&:active": {
-    backgroundColor: "#333", // Darker color when the button is clicked
-    transform: "scale(0.98)", // Slightly scale down the button when clicked
-  },
-});
+const Hint = styled.p({ margin: "8px 20px 0", color: "#c62828", fontSize: "0.9rem", fontWeight: 600 });
 
-const ButtonContainer = styled.div({
+const Option = styled.label(({ theme, $checked }) => ({
   display: "flex",
-  justifyContent: "space-between",
   alignItems: "center",
+  gap: 14,
+  minHeight: 52,
+  padding: "10px 20px",
+  borderBottom: "1px solid #ececec",
+  cursor: "pointer",
+  background: $checked ? `color-mix(in srgb, ${theme?.colors?.primary || "#FF8C00"} 8%, #ffffff)` : "#ffffff",
+  transition: "background-color 120ms ease",
+  input: {
+    width: 22,
+    height: 22,
+    margin: 0,
+    flexShrink: 0,
+    cursor: "pointer",
+    accentColor: theme?.colors?.primary || "#171717",
+  },
+  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+}));
+
+const OptionName = styled.span({ flex: 1, fontSize: "1rem" });
+
+const OptionPrice = styled.span({ color: "#5c5c5c", fontSize: "0.95rem", fontVariantNumeric: "tabular-nums" });
+
+const Footer = styled.div({
+  flexShrink: 0,
+  display: "flex",
+  gap: 12,
+  alignItems: "center",
+  padding: "12px 16px calc(12px + env(safe-area-inset-bottom, 0px))",
+  borderTop: "1px solid #ececec",
+  background: "#ffffff",
 });
 
-const CartButtonContainer = styled.button`
-  display: flex;
-  align-items: center;
-  background-color: #171717;
-  border-radius: 7px;
-  height: 40px;
-  color: white;
-  font-weight: bold;
-  padding: 0 10px;
-  cursor: pointer;
-`;
+const Stepper = styled.div({
+  display: "flex",
+  alignItems: "center",
+  border: "1px solid #d9d9d9",
+  borderRadius: 999,
+  flexShrink: 0,
+});
 
-const QuantityDisplay = styled.span`
-  margin-left: 10px;
-  font-size: 1rem;
-`;
+const StepButton = styled.button({
+  width: 44,
+  height: 44,
+  border: "none",
+  background: "transparent",
+  fontSize: "1.3rem",
+  cursor: "pointer",
+  borderRadius: 999,
+  "&:disabled": { color: "#bdbdbd", cursor: "default" },
+});
+
+const Count = styled.span({ minWidth: 20, textAlign: "center", fontWeight: 600, fontVariantNumeric: "tabular-nums" });
+
+const AddButton = styled.button({
+  flex: 1,
+  minHeight: 48,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  padding: "0 18px",
+  border: "none",
+  borderRadius: 999,
+  background: "#171717",
+  color: "#ffffff",
+  fontSize: "1rem",
+  fontWeight: 700,
+  cursor: "pointer",
+  fontVariantNumeric: "tabular-nums",
+  "&:disabled": { background: "#8a8a8a", cursor: "not-allowed", justifyContent: "center" },
+  "&:active:not(:disabled)": { transform: "scale(0.98)" },
+});
 
 export default ItemDetails;
