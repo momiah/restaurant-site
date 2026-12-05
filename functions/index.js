@@ -12,6 +12,7 @@ const menuImport = require("./menuImport");
 const loyalty = require("./loyalty");
 const checkout = require("./checkout");
 const platformAdmin = require("./platformAdmin");
+const fakeStripe = require("./fakeStripe");
 
 // Configuration. Keys are Cloud Secret Manager secrets (firebase deploy asks for any
 // that aren't set yet); the platform fee is a plain param, set in functions/.env.
@@ -35,20 +36,32 @@ const stripeCoverFixedPence = defineInt("STRIPE_COVER_FIXED_PENCE", {
   description: "Stripe costs passed on to the restaurant, as a fixed amount per order in pence.",
 });
 
+// In the local emulator on a demo-* project, a fake Stripe stands in (fakeStripe.js);
+// a deployed function always uses the real one.
+const usingFakeStripe = fakeStripe.useFakeStripe();
+
+// Where the payments function is reachable (links in onboarding emails point here).
+const paymentsBaseUrl = () => process.env.FUNCTIONS_EMULATOR === "true" ?
+  `http://${process.env.FUNCTIONS_EMULATOR_HOST || "127.0.0.1:5001"}/${process.env.GCLOUD_PROJECT}/us-central1/payments` :
+  `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/payments`;
+
 // Secrets are only readable while a request is running, so create the client lazily.
 let stripeClient;
 const stripe = () => {
-  if (!stripeClient) stripeClient = require("stripe")(stripeSecretKey.value());
+  if (!stripeClient) {
+    stripeClient = usingFakeStripe ?
+      fakeStripe.createFakeStripe(firestore, {baseUrl: paymentsBaseUrl()}) :
+      require("stripe")(stripeSecretKey.value());
+  }
   return stripeClient;
 };
 
-const isLiveKey = () => stripeSecretKey.value().startsWith("sk_live_");
-// Where the payments function is reachable (links in onboarding emails point here).
-const paymentsBaseUrl = () => `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/payments`;
+const isLiveKey = () => !usingFakeStripe && stripeSecretKey.value().startsWith("sk_live_");
 
 // const PORT = 8082;
 const app = express();
 app.use(cors({origin: true}));
+if (usingFakeStripe) fakeStripe.fakeRoutes(app, firestore);
 
 /**
  * The loyalty member placing this order, if the request carries their Firebase ID
@@ -82,7 +95,7 @@ app.post("/stripe-session", async (req, res) => {
       body: req.body || {},
       origin: req.headers.origin,
       member: await signedInCustomer(req),
-      functionBaseUrl: `https://${req.get("host")}/payments`,
+      functionBaseUrl: process.env.FUNCTIONS_EMULATOR === "true" ? paymentsBaseUrl() : `https://${req.get("host")}/payments`,
       platformFeePercent: platformFeePercent.value(),
       stripeCover: {percent: stripeCoverPercent.value(), fixedPence: stripeCoverFixedPence.value()},
       livemode: isLiveKey(),

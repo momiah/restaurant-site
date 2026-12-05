@@ -8,6 +8,7 @@ import {
 } from "../../LocationVerifier/LocationVerifier";
 import { useRestaurant } from "../../restaurant/RestaurantContext";
 import Popup from "../Modals/Popup";
+import { paymentsUrl } from "../../config/emulators";
 import { IoMdCloseCircleOutline } from "react-icons/io";
 import { FaRegPlusSquare, FaRegMinusSquare } from "react-icons/fa";
 import { CiSquareMinus, CiSquarePlus } from "react-icons/ci";
@@ -177,9 +178,7 @@ const Cart = () => {
   const handlePaymentProcessing = async () => {
     setIsProcessing(true);
     try {
-      const functionsBaseUrl =
-        process.env.REACT_APP_FUNCTIONS_URL ||
-        "https://us-central1-menudock-platform.cloudfunctions.net/payments";
+      const functionsBaseUrl = paymentsUrl(process.env);
       const res = await fetch(`${functionsBaseUrl}/stripe-session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

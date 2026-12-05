@@ -18,8 +18,9 @@
  */
 const admin = require("firebase-admin");
 
-admin.initializeApp();
-const db = admin.firestore();
+// When required (by seedEmulators.js) this only exports the demo data.
+const runDirectly = require.main === module;
+const db = runDirectly ? (admin.initializeApp(), admin.firestore()) : null;
 
 const RESTAURANT_ID = process.env.RESTAURANT_ID || "demo";
 const RESTAURANT_SLUG = process.env.RESTAURANT_SLUG || "demo";
@@ -201,9 +202,13 @@ async function seed() {
   console.log("Done.");
 }
 
-seed()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+module.exports = { restaurant, menu };
+
+if (runDirectly) {
+  seed()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    });
+}
