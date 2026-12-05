@@ -48,7 +48,7 @@ test("a live restaurant shows no notice", () => {
 });
 
 test("a paused restaurant's items can't be added to the basket", () => {
-  renderWith(paused, <ItemDetails name="Pepsi Max" price={1.2} extras={[]} protein={[]} />);
+  renderWith(paused, <ItemDetails item={{ name: "Pepsi Max", price: 1.2, extras: [], protein: [] }} titleId="t" />);
   const button = screen.getByRole("button", { name: "Not taking orders" });
   expect(button).toBeDisabled();
   fireEvent.click(button);

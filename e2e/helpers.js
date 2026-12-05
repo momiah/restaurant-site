@@ -121,24 +121,27 @@ async function openMenu(page, slug = "demo") {
 }
 
 /**
- * Opens an item, picks options, adds it `quantity` times.
+ * Opens an item's sheet, picks options, sets the quantity and adds it, the way a
+ * customer does: one "Add N to basket" tap, after which the sheet closes.
  * @param {{name: string, extras?: string[], protein?: string, quantity?: number}} item
  */
 async function addItem(page, { name, extras = [], protein, quantity = 1 }) {
+  const startsWith = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
   await page.getByRole("heading", { name, exact: true }).first().click();
-  // The item popup: everything next to its Close button.
-  const details = page.getByRole("button", { name: "Close" }).locator("xpath=..");
-  // Any alert ("Please select a protein") fails the journey rather than being silently dismissed.
+  const sheet = page.getByRole("dialog", { name });
+  await expect(sheet).toBeVisible();
+  // Any alert fails the journey rather than being silently dismissed.
   const alerts = [];
   const onDialog = (d) => { alerts.push(d.message()); d.dismiss(); };
   page.on("dialog", onDialog);
-  for (const extra of extras) await details.locator(`input[type=checkbox][value="${extra}"]`).check();
-  if (protein) await details.locator(`input[type=radio][value="${protein}"]`).check();
-  for (let i = 0; i < quantity; i++) await details.getByRole("button", { name: "Add To Cart" }).click();
+  for (const extra of extras) await sheet.getByRole("checkbox", { name: startsWith(extra) }).check();
+  if (protein) await sheet.getByRole("radio", { name: startsWith(protein) }).check();
+  for (let i = 1; i < quantity; i++) await sheet.getByRole("button", { name: "One more" }).click();
+  await sheet.getByRole("button", { name: startsWith(`Add ${quantity} to basket`) }).click();
   page.off("dialog", onDialog);
   expect(alerts, `alerts while adding ${name}`).toEqual([]);
-  await expect(details.getByRole("button", { name: String(quantity) })).toBeVisible();
-  await page.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: `Added ${quantity} × ${name}` })).toBeVisible();
 }
 
 async function openCart(page) {

@@ -5,11 +5,13 @@ import styled from 'styled-components';
 
 const CartIcon = ({ size, isNavBar }) => {
     const { cartItems, toggleCart } = useCart();
+    // The badge counts items, not lines: 2 Chicken + 2 Beef tacos is 4.
+    const count = cartItems.reduce((n, line) => n + (Number(line.quantity) || 0), 0);
 
     return (
         <IconContainer onClick={toggleCart} data-testid={isNavBar ? "nav-cart" : undefined}>
             <FaShoppingCart size={size} />
-            {cartItems.length > 0 && isNavBar && <ItemCount>{cartItems.length}</ItemCount>}
+            {count > 0 && isNavBar && <ItemCount aria-label={`${count} item${count === 1 ? "" : "s"} in your basket`}>{count}</ItemCount>}
         </IconContainer>
     );
 };

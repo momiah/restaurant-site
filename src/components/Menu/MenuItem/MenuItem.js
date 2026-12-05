@@ -3,13 +3,14 @@
 //
 // Card layout: the text takes the flexible width and the photo is a fixed square on
 // the right, so names and descriptions are never squeezed into a narrow strip.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import MenuItemExpanded from "./MenuItemExpanded";
 import { useRestaurant } from "../../../restaurant/RestaurantContext";
 import { defaultTheme } from "../../../restaurant/defaultTheme";
 import ItemPhoto from "./ItemPhoto";
 import { CardGrid, DESKTOP } from "../menuLayout";
+import { useCart } from "../../AddToCart/CartContext";
 
 const formatPrice = (price) => `£${Number(price || 0).toFixed(2)}`;
 
@@ -17,6 +18,15 @@ const MenuItem = ({ menuItem, sectionId }) => {
   const { restaurant } = useRestaurant();
   const noImageUrl = restaurant?.theme?.noImageUrl || defaultTheme.noImageUrl;
   const [selectedItem, setSelectedItem] = useState(null);
+  const [added, setAdded] = useState(null);
+  const { openCart = () => {}, isCartOpen = false } = useCart() || {};
+
+  // "Added to basket" shows for a few seconds after the sheet closes.
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = setTimeout(() => setAdded(null), 4000);
+    return () => clearTimeout(timer);
+  }, [added]);
 
 
   return (
@@ -42,8 +52,21 @@ const MenuItem = ({ menuItem, sectionId }) => {
       </CardGrid>
       {selectedItem && (
         <ExpandedWrapper onClick={() => setSelectedItem(null)}>
-          <MenuItemExpanded item={selectedItem} onClose={() => setSelectedItem(null)} />
+          <MenuItemExpanded
+            item={selectedItem}
+            onClose={() => setSelectedItem(null)}
+            onAdded={({ line, quantity }) => {
+              setSelectedItem(null);
+              setAdded({ name: line.name, quantity, at: Date.now() });
+            }}
+          />
         </ExpandedWrapper>
+      )}
+      {added && !isCartOpen && (
+        <Toast key={added.at} role="status">
+          <span>Added {added.quantity} × {added.name} to your basket</span>
+          <ToastButton type="button" onClick={() => { setAdded(null); openCart(); }}>View basket</ToastButton>
+        </Toast>
       )}
     </Section>
   );
@@ -173,6 +196,36 @@ const ExpandedWrapper = styled.div({
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
+});
+
+const Toast = styled.div({
+  position: "fixed",
+  left: "50%",
+  bottom: "calc(20px + env(safe-area-inset-bottom, 0px))",
+  transform: "translateX(-50%)",
+  zIndex: 1100,
+  width: "min(520px, calc(100% - 32px))",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  padding: "12px 12px 12px 18px",
+  borderRadius: 12,
+  background: "#171717",
+  color: "#ffffff",
+  fontSize: "0.95rem",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+});
+
+const ToastButton = styled.button({
+  flexShrink: 0,
+  border: "none",
+  borderRadius: 999,
+  padding: "8px 14px",
+  background: "#ffffff",
+  color: "#171717",
+  fontWeight: 700,
+  cursor: "pointer",
 });
 
 export default MenuItem;

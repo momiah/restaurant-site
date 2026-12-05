@@ -96,3 +96,22 @@ test("a repeated webhook keeps the same order number", async ({ page }) => {
   await sendPaidWebhook(sessionId);
   expect((await db.doc(`orders/${sessionId}`).get()).data()).toMatchObject({ orderNumber: 1001, status: "preparing" });
 });
+
+test("2 Chicken then 2 Beef with the same extras: two lines of 2, as the kitchen needs them", async ({ page }) => {
+  await openMenu(page);
+  await addItem(page, { name: "Soft Taco", extras: ["Sour Cream", "Crispy Onions"], protein: "Chicken", quantity: 2 });
+  await addItem(page, { name: "Soft Taco", extras: ["Crispy Onions", "Sour Cream"], protein: "Beef", quantity: 2 });
+  await expect(page.getByTestId("nav-cart")).toContainText("4");
+  await openCart(page);
+  await expect(page.getByTestId("basket-line")).toHaveText([
+    /2 × Soft Taco£5\.90Chicken · Sour Cream, Crispy Onions/,
+    /2 × Soft Taco£5\.90Beef · Sour Cream, Crispy Onions/,
+  ]);
+  await page.screenshot({ path: "test-results/basket-two-proteins.png" });
+  await fillDetails(page);
+  await goToFakeStripe(page);
+  const order = await latestOrder("demo");
+  expect(order.orderItems.map((l) => [l.name, l.protein, l.quantity, l.extras.map((e) => e.type).join("+")])).toEqual([
+    ["Soft Taco", "Chicken", 2, "Sour Cream+Crispy Onions"], ["Soft Taco", "Beef", 2, "Sour Cream+Crispy Onions"],
+  ]);
+});
