@@ -1,0 +1,504 @@
+[
+  {
+    "category": "Tacos",
+    "order": 1,
+    "items": [
+      {
+        "name": "Soft Taco",
+        "description": "Snack sized wrap filled with protein, lettuce and cheese",
+        "price": 2.15,
+        "photo": "soft-taco.jpg",
+        "extras": [
+          {
+            "type": "Sour Cream",
+            "price": 0.4
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.4
+          },
+          {
+            "type": "Double protein",
+            "price": 1
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      },
+      {
+        "name": "Crunchy Taco",
+        "description": "Snack sized wrap filled with protein, lettuce and cheese",
+        "price": 2.15,
+        "photo": "crunchy-taco-beef.jpg",
+        "extras": [
+          {
+            "type": "Sour Cream",
+            "price": 0.4
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.4
+          },
+          {
+            "type": "Double protein",
+            "price": 1
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Burritos",
+    "order": 2,
+    "items": [
+      {
+        "name": "Burrito",
+        "description": "Full sized wrap filled with protein, lettuce and cheese",
+        "price": 5.69,
+        "photo": "burrito.jpg",
+        "extras": [
+          {
+            "type": "Double Rice",
+            "price": 1
+          },
+          {
+            "type": "Double Cheese",
+            "price": 1
+          },
+          {
+            "type": "Double protein",
+            "price": 1
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      },
+      {
+        "name": "Burrito Monster",
+        "description": "Extra large burrito filled with protein, lettuce and cheese",
+        "price": 12.5,
+        "photo": "burrito.jpg",
+        "extras": [
+          {
+            "type": "Double Rice",
+            "price": 1
+          },
+          {
+            "type": "Double Cheese",
+            "price": 1
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ],
+        "secondProtein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      },
+      {
+        "name": "Create your own burrito",
+        "description": "Customize your burrito with your favorite ingredients",
+        "price": 4.69,
+        "photo": "burrito.jpg",
+        "extras": [
+          {
+            "type": "Sour Cream",
+            "price": 0.5
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.3
+          },
+          {
+            "type": "Diced Tomatoes",
+            "price": 0.3
+          },
+          {
+            "type": "Diced Red Onions",
+            "price": 0.3
+          },
+          {
+            "type": "Jalapenos",
+            "price": 0.3
+          },
+          {
+            "type": "Mayo",
+            "price": 0.3
+          },
+          {
+            "type": "Garlic Mayo",
+            "price": 0.3
+          },
+          {
+            "type": "TM Special Chipotle Sauce (medium heat)",
+            "price": 0.5
+          },
+          {
+            "type": "Grated Cheddar Cheese",
+            "price": 0.75
+          },
+          {
+            "type": "Melted Cheese",
+            "price": 0.75
+          },
+          {
+            "type": "Seasoned Fries",
+            "price": 1
+          },
+          {
+            "type": "TM Special Salsa",
+            "price": 0.75
+          },
+          {
+            "type": "Extra Beef",
+            "price": 2
+          },
+          {
+            "type": "Extra Chicken",
+            "price": 2
+          },
+          {
+            "type": "Extra Spicy Bean",
+            "price": 2
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Fries",
+    "order": 3,
+    "items": [
+      {
+        "name": "Monster Fries",
+        "description": "Fries with protein, lettuce and cheese",
+        "price": 6.29,
+        "photo": "monster-fries.jpg",
+        "extras": [
+          {
+            "type": "Double Protein",
+            "price": 2
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          },
+          {
+            "type": "TM Special Chipotle Sauce (medium heat)",
+            "price": 0.5
+          },
+          {
+            "type": "TM Special Salsa",
+            "price": 0.75
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      },
+      {
+        "name": "Cheesy Fries",
+        "description": "Fries with cheese",
+        "price": 4.19,
+        "photo": "cheesy-fries.jpg",
+        "extras": [
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          }
+        ],
+        "protein": []
+      },
+      {
+        "name": "Seasoned Fries",
+        "description": "Fries with special seasoning",
+        "price": 2.35,
+        "photo": "seasoned-fries.jpg",
+        "extras": [
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          }
+        ],
+        "protein": []
+      }
+    ]
+  },
+  {
+    "category": "Grillers",
+    "order": 4,
+    "items": [
+      {
+        "name": "Chicken Drizzle Griller",
+        "description": "Home made pulled chicken with cheese and special drizzle sauce",
+        "price": 3.09,
+        "photo": "chicken-drizzle.jpg",
+        "extras": [
+          {
+            "type": "Cheese",
+            "price": 1
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          }
+        ],
+        "protein": []
+      },
+      {
+        "name": "Beany Cheese Griller",
+        "description": "Grilled beans with cheese",
+        "price": 3.09,
+        "photo": "beany-cheese.jpg",
+        "extras": [
+          {
+            "type": "Double Cheese",
+            "price": 1
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          }
+        ],
+        "protein": []
+      },
+      {
+        "name": "Beefy Cheese Griller",
+        "description": "Grilled beef with cheese",
+        "price": 3.39,
+        "photo": "beefy-cheese.jpg",
+        "extras": [
+          {
+            "type": "Double Cheese",
+            "price": 1
+          },
+          {
+            "type": "Crispy Onions",
+            "price": 0.5
+          }
+        ],
+        "protein": []
+      }
+    ]
+  },
+  {
+    "category": "Drinks",
+    "order": 5,
+    "items": [
+      {
+        "name": "Fanta",
+        "description": "Refreshing Fanta drink",
+        "price": 2.99,
+        "photo": "fanta-fruit-twist.jpg",
+        "extras": [],
+        "protein": []
+      },
+      {
+        "name": "Pepsi Max Cherry",
+        "description": "Refreshing Cherry drink",
+        "price": 2.99,
+        "photo": "pepsi-max-cherry.jpg",
+        "extras": [],
+        "protein": []
+      },
+      {
+        "name": "Pepsi Max",
+        "description": "Refreshing Pepsi drink",
+        "price": 2.99,
+        "photo": "pepsi-max.jpg",
+        "extras": [],
+        "protein": []
+      }
+    ]
+  },
+  {
+    "category": "Desserts",
+    "order": 6,
+    "items": [
+      {
+        "name": "6 Churros with 2 sauces",
+        "description": "Crunchy dough swirls covered with cinnamon sugar, served with Dulce de Leche sauce. Contains milk 'including lactose'",
+        "price": 6.45,
+        "photo": "6churros.png",
+        "extras": [],
+        "protein": []
+      },
+      {
+        "name": "Churros with Dulce de Leche",
+        "description": "Two Delicious churros  covered with cinnamon sugar, served with Dulce de Leche sauce. Contains milk 'including lactose'.",
+        "price": 3.14,
+        "photo": "2churrosdulce.jpg",
+        "extras": [],
+        "protein": []
+      }
+    ]
+  },
+  {
+    "category": "Combos",
+    "order": 7,
+    "items": [
+      {
+        "name": "Griller Combo",
+        "description": "Three flavour packed Grillers of choice with a portion of seasoned fries.",
+        "price": 10.55,
+        "photo": "griller-combo.jpg",
+        "extras": [
+          {
+            "type": "Go Large",
+            "price": 1.5
+          }
+        ],
+        "protein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ],
+        "secondProtein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ],
+        "thirdProtein": [
+          {
+            "type": "Chicken",
+            "price": null
+          },
+          {
+            "type": "Beef",
+            "price": null
+          },
+          {
+            "type": "Spicy Bean",
+            "price": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Kids",
+    "order": 8,
+    "items": [
+      {
+        "name": "Chicken Nuggets",
+        "description": "5 tasty nuggets made with chicken breast, cooked golden brown and served with a pot of Ketchup.",
+        "price": 2.65,
+        "photo": null,
+        "extras": [
+          {
+            "type": "Fries (Unseasoned)",
+            "price": 1.5
+          },
+          {
+            "type": "Double Nuggets (10)",
+            "price": 2.5
+          }
+        ],
+        "protein": []
+      }
+    ]
+  }
+]
