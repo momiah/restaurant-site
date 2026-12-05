@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import Navbar from "./components/NavBar";
+import NotTakingOrders from "./components/NotTakingOrders";
 import Home from "./pages/Home";
 import Menu from "./components/Menu/Menu";
 import About from "./pages/AboutUs";
@@ -18,6 +19,7 @@ function App() {
     <Router>
       <div className="App">
         <Navbar />
+        <NotTakingOrders />
         {isCartOpen && <Cart onClose={() => setIsCartOpen(false)} />}
         <Routes>
           <Route path="/" element={<Home />} />

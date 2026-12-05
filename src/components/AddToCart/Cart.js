@@ -9,6 +9,7 @@ import {
 import { useRestaurant } from "../../restaurant/RestaurantContext";
 import Popup from "../Modals/Popup";
 import { paymentsUrl } from "../../config/emulators";
+import { isTakingOrders } from "../../restaurant/ordering";
 import { IoMdCloseCircleOutline } from "react-icons/io";
 import { FaRegPlusSquare, FaRegMinusSquare } from "react-icons/fa";
 import { CiSquareMinus, CiSquarePlus } from "react-icons/ci";
@@ -23,6 +24,7 @@ const Cart = () => {
   } = useCart();
   const { restaurant, restaurantId } = useRestaurant();
   const ordering = restaurant?.ordering || {};
+  const takingOrders = isTakingOrders(restaurant);
   const [isCartExpanded, setIsCartExpanded] = useState(false);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -121,10 +123,20 @@ const Cart = () => {
 
     // setIsProcessing(true);
 
+    // We check the customer is within the delivery radius using their location. If the
+    // browser can't or won't share it, say so rather than doing nothing.
+    const locationNeeded = () =>
+      setPopup(
+        "📍",
+        "We need your location for delivery",
+        "Allow this site to use your location so we can check we deliver to you, or choose Collection."
+      );
     try {
       // Check if delivery is available
       const location = await getUserLocation();
-      if (location) {
+      if (!location) {
+        locationNeeded();
+      } else {
         const { latitude, longitude } = location;
         const radiusMiles = ordering.deliveryRadiusMiles ?? 2;
         const restaurantLocation = restaurant?.location || {};
@@ -148,6 +160,7 @@ const Cart = () => {
       }
     } catch (error) {
       console.error(error);
+      locationNeeded();
       setIsProcessing(false);
     }
   };
@@ -229,6 +242,7 @@ const Cart = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!takingOrders) return;
 
     if (formData.orderType === "Delivery") {
       handleDeliverySubmit();
@@ -361,7 +375,7 @@ const Cart = () => {
                           transform: "scale(0.98)", // Slightly scale down the button when clicked
                         },
                       }} onClick={() =>
-                        decreaseQuantity(item.name, item.extras)
+                        decreaseQuantity(item)
                       }/>
                       <FaRegPlusSquare style={{
                         height: "25px",
@@ -373,7 +387,7 @@ const Cart = () => {
                           transform: "scale(0.98)", // Slightly scale down the button when clicked
                         },
                       }}  onClick={() =>
-                        increaseQuantity(item.name, item.extras)
+                        increaseQuantity(item)
                       }/>
                       </div>
                     <p style={{ textAlign: "right", fontWeight: "bold" }}>
@@ -495,8 +509,8 @@ const Cart = () => {
             </CustomerDetailsContainer>
 
             <Total>Total: £{total.toFixed(2)}</Total>
-            <CheckoutButton type="submit" disabled={isProcessing}>
-              {isProcessing ? "Processing..." : "Go To Checkout"}
+            <CheckoutButton type="submit" disabled={isProcessing || !takingOrders}>
+              {!takingOrders ? "Not taking orders right now" : isProcessing ? "Processing..." : "Go To Checkout"}
             </CheckoutButton>
           </CheckoutInfo>
         </InnerContainer>
@@ -739,6 +753,7 @@ const CustomerDetailsContainer = styled.div({
 
 const CheckoutButton = styled.button({
   cursor: "pointer",
+  "&:disabled": { backgroundColor: "#8a8a8a", cursor: "not-allowed" },
   backgroundColor: "#171717",
   borderRadius: 7,
   height: 20,
