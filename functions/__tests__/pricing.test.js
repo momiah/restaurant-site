@@ -57,8 +57,14 @@ describe("checkOrder", () => {
     expect(() => checkOrder(restaurant, {orderType: "Delivery", subtotal: 6, customer})).not.toThrow();
   });
 
+  it("applies the minimum order to delivery only: collection has no minimum", () => {
+    expect(() => checkOrder(restaurant, {orderType: "Collection", subtotal: 1.2, customer})).not.toThrow();
+    expect(() => checkOrder(restaurant, {orderType: "Delivery", subtotal: 4.99, customer})).toThrow(/minimum order for delivery is £5.00/);
+    expect(() => checkOrder(restaurant, {orderType: "Delivery", subtotal: 5, customer})).not.toThrow();
+  });
+
   it("enforces what the browser checks too", () => {
-    expect(() => checkOrder(restaurant, {orderType: "Collection", subtotal: 4, customer})).toThrow(/minimum order is £5.00/);
+    expect(() => checkOrder(restaurant, {orderType: "Delivery", subtotal: 4, customer})).toThrow(/minimum order for delivery is £5.00/);
     expect(() => checkOrder(restaurant, {orderType: "Teleport", subtotal: 6, customer})).toThrow(/isn't available/);
     expect(() => checkOrder({ordering: {orderTypes: ["Collection"]}}, {orderType: "Delivery", subtotal: 6, customer})).toThrow(/isn't available/);
     expect(() => checkOrder(restaurant, {orderType: "Collection", subtotal: 6, customer: {...customer, name: ""}})).toThrow(/name/);
