@@ -21,6 +21,8 @@ beforeEach(async () => {
   await db.recursiveDelete(db.collection("owners"));
   await db.doc(`restaurants/${TACO}`).set({ name: "Taco Monster", status: "active", payments: { provider: "stripe-connect", stripeAccountId: "" } });
   await db.doc("restaurants/noodle-lab").set({ name: "Noodle Lab", status: "active" });
+  // Stripe needs an email for a new account: Taco Monster's comes from its owner login.
+  await db.doc("owners/taco-owner").set({ restaurantId: TACO, role: "owner", email: "owner@tacomonster.test" });
 
   accounts = {};
   let n = 0;
@@ -53,7 +55,7 @@ describe("admin only", () => {
 describe("Stripe onboarding", () => {
   it("creates an Express account and a link that never expires, without routing orders to it yet", async () => {
     const res = await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
-    expect(stripe.accounts.create).toHaveBeenCalledWith(expect.objectContaining({ type: "express", country: "GB", metadata: { restaurantId: TACO } }));
+    expect(stripe.accounts.create).toHaveBeenCalledWith(expect.objectContaining({ type: "express", country: "GB", email: "owner@tacomonster.test", metadata: { restaurantId: TACO } }));
     expect(res.url).toMatch(new RegExp(`^${BASE}/stripe-onboarding\\?r=taco-monster&t=[0-9a-f]{48}$`));
 
     const r = (await db.doc(`restaurants/${TACO}`).get()).data();
@@ -107,6 +109,20 @@ describe("Stripe onboarding", () => {
 
   it("refresh with no account set up yet says so", async () => {
     expect(await pa.syncStripeAccount(db, stripe, "noodle-lab")).toBeNull();
+  });
+
+  it("uses the restaurant's contact email when it has one", async () => {
+    await db.doc(`restaurants/${TACO}`).set({ contact: { email: " orders@tacomonster.test " } }, { merge: true });
+    await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
+    expect(stripe.accounts.create).toHaveBeenCalledWith(expect.objectContaining({ email: "orders@tacomonster.test" }));
+  });
+
+  it("asks for the owner login first when there's no email at all, and creates nothing", async () => {
+    await db.doc("owners/taco-owner").delete();
+    await expect(pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false }))
+      .rejects.toThrow(/Create the owner login first/);
+    expect(stripe.accounts.create).not.toHaveBeenCalled();
+    expect((await db.doc(`stripeOnboarding/${TACO}`).get()).exists).toBe(false);
   });
 
   it("unknown restaurants are refused", async () => {

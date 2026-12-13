@@ -55,6 +55,22 @@ async function getRestaurant(db, restaurantId) {
 const onboardingRef = (db, restaurantId) => db.collection("stripeOnboarding").doc(restaurantId);
 
 /**
+ * The email Stripe sends the owner's account notices to. Stripe requires one when it
+ * creates a connected account: the restaurant's contact email, else its owner login's.
+ * @param {Object} db Firestore (Admin SDK).
+ * @param {string} restaurantId Restaurant id.
+ * @param {Object} restaurant Restaurant record.
+ * @return {Promise<string|null>} An email, or null if there isn't one yet.
+ */
+async function accountEmail(db, restaurantId, restaurant) {
+  const contact = restaurant.contact && typeof restaurant.contact.email === "string" ? restaurant.contact.email.trim() : "";
+  if (contact) return contact;
+  const owners = await db.collection("owners").where("restaurantId", "==", restaurantId).limit(5).get();
+  const owner = owners.docs.map((d) => d.get("email")).find((e) => typeof e === "string" && e.includes("@"));
+  return owner || null;
+}
+
+/**
  * Whether a Stripe account can receive orders' money.
  * @param {Object} account Stripe account.
  * @return {boolean} Ready for destination charges.
@@ -131,10 +147,14 @@ async function stripeOnboardingLink(db, stripe, {restaurantId, baseUrl, livemode
   let token = existing.exists && account ? existing.get("token") : null;
   if (!account) {
     const r = restaurant.data();
+    const email = await accountEmail(db, restaurantId, r);
+    if (!email) {
+      throw new AdminError("failed-precondition", "Stripe needs the owner's email to set up their account. Create the owner login first, then try again.");
+    }
     account = await stripe.accounts.create({
       type: "express",
       country: "GB",
-      email: (r.contact && r.contact.email) || undefined,
+      email,
       capabilities: {card_payments: {requested: true}, transfers: {requested: true}},
       business_profile: {name: r.name || restaurantId, product_description: "Takeaway food ordered online"},
       metadata: {restaurantId},
