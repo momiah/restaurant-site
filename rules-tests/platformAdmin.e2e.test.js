@@ -27,12 +27,15 @@ beforeEach(async () => {
   accounts = {};
   let n = 0;
   stripe = {
-    accounts: {
-      create: jest.fn(async (params) => {
-        const acct = { id: `acct_${++n}`, livemode: false, charges_enabled: false, payouts_enabled: false, details_submitted: false, capabilities: { transfers: "inactive" }, requirements: { currently_due: ["individual.dob"] }, params };
+    // Accounts are created with v2 and read back with v1, as with the real Stripe.
+    v2Accounts: {
+      create: jest.fn(async (body) => {
+        const acct = { id: `acct_${++n}`, livemode: false, charges_enabled: false, payouts_enabled: false, details_submitted: false, capabilities: { transfers: "inactive" }, requirements: { currently_due: ["individual.dob"] }, body };
         accounts[acct.id] = acct;
-        return acct;
+        return { id: acct.id, object: "v2.core.account" };
       }),
+    },
+    accounts: {
       retrieve: jest.fn(async (id) => {
         if (!accounts[id]) throw Object.assign(new Error("No such account"), { code: "resource_missing", statusCode: 404 });
         return accounts[id];
@@ -55,7 +58,18 @@ describe("admin only", () => {
 describe("Stripe onboarding", () => {
   it("creates an Express account and a link that never expires, without routing orders to it yet", async () => {
     const res = await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
-    expect(stripe.accounts.create).toHaveBeenCalledWith(expect.objectContaining({ type: "express", country: "GB", email: "owner@tacomonster.test", metadata: { restaurantId: TACO } }));
+    expect(stripe.v2Accounts.create).toHaveBeenCalledWith({
+      display_name: "Taco Monster",
+      contact_email: "owner@tacomonster.test",
+      identity: { country: "GB" },
+      dashboard: "express",
+      defaults: { responsibilities: { fees_collector: "application", losses_collector: "application" } },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+        recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+      },
+      metadata: { restaurantId: TACO },
+    });
     expect(res.url).toMatch(new RegExp(`^${BASE}/stripe-onboarding\\?r=taco-monster&t=[0-9a-f]{48}$`));
 
     const r = (await db.doc(`restaurants/${TACO}`).get()).data();
@@ -69,7 +83,7 @@ describe("Stripe onboarding", () => {
     const a = await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
     const b = await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
     expect(b.url).toBe(a.url);
-    expect(stripe.accounts.create).toHaveBeenCalledTimes(1);
+    expect(stripe.v2Accounts.create).toHaveBeenCalledTimes(1);
   });
 
   it("makes a new live account once the key is live", async () => {
@@ -114,14 +128,14 @@ describe("Stripe onboarding", () => {
   it("uses the restaurant's contact email when it has one", async () => {
     await db.doc(`restaurants/${TACO}`).set({ contact: { email: " orders@tacomonster.test " } }, { merge: true });
     await pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false });
-    expect(stripe.accounts.create).toHaveBeenCalledWith(expect.objectContaining({ email: "orders@tacomonster.test" }));
+    expect(stripe.v2Accounts.create).toHaveBeenCalledWith(expect.objectContaining({ contact_email: "orders@tacomonster.test" }));
   });
 
   it("asks for the owner login first when there's no email at all, and creates nothing", async () => {
     await db.doc("owners/taco-owner").delete();
     await expect(pa.stripeOnboardingLink(db, stripe, { restaurantId: TACO, baseUrl: BASE, livemode: false }))
       .rejects.toThrow(/Create the owner login first/);
-    expect(stripe.accounts.create).not.toHaveBeenCalled();
+    expect(stripe.v2Accounts.create).not.toHaveBeenCalled();
     expect((await db.doc(`stripeOnboarding/${TACO}`).get()).exists).toBe(false);
   });
 

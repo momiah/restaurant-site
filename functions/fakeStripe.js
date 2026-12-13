@@ -88,6 +88,29 @@ function createFakeStripe(db, {baseUrl}) {
         return snap.data();
       },
     },
+    // Accounts v2 create (what platformAdmin uses); stored like a v1 account so the
+    // v1 retrieve above reads it back, as Stripe's real v1 API does for v2 accounts.
+    v2Accounts: {
+      create: async (body) => {
+        const account = {
+          id: id("acct"),
+          object: "account",
+          type: body.dashboard,
+          country: body.identity && body.identity.country,
+          email: body.contact_email || null,
+          livemode: false,
+          charges_enabled: false,
+          payouts_enabled: false,
+          details_submitted: false,
+          capabilities: {card_payments: "inactive", transfers: "inactive"},
+          requirements: {currently_due: ["external_account", "representative.first_name"]},
+          metadata: body.metadata || {},
+          v2Request: JSON.parse(JSON.stringify(body)),
+        };
+        await accounts.doc(account.id).set(account);
+        return {id: account.id, object: "v2.core.account"};
+      },
+    },
     accountLinks: {
       create: async ({account, return_url, refresh_url}) => ({
         object: "account_link",
