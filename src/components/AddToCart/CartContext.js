@@ -7,9 +7,11 @@ const CartContext = createContext();
 // Two basket entries are the same line only if everything the kitchen makes is the
 // same: the item, its extras and its protein choices. A Beef taco and a Chicken taco
 // are two lines.
+const extraTypes = (line) => (line.extras || []).filter(Boolean).map((e) => e.type).sort();
+
 export const sameLine = (a, b) =>
     a.name === b.name &&
-    JSON.stringify(a.extras || []) === JSON.stringify(b.extras || []) &&
+    JSON.stringify(extraTypes(a)) === JSON.stringify(extraTypes(b)) &&
     (a.protein || null) === (b.protein || null) &&
     (a.secondProtein || null) === (b.secondProtein || null) &&
     (a.thirdProtein || null) === (b.thirdProtein || null);
@@ -39,11 +41,13 @@ export const CartProvider = ({ children }) => {
             }
         }, [cartItems]);
 
-    const addToCart = (item) => {
+    // Adds `quantity` of a line: more of the same line if it's already there.
+    const addToCart = (item, quantity = 1) => {
+        const count = Math.max(1, Math.floor(Number(quantity) || 1));
         setCartItems(prevItems =>
             prevItems.some(cartItem => sameLine(cartItem, item))
-                ? prevItems.map(cartItem => sameLine(cartItem, item) ? { ...cartItem, quantity: cartItem.quantity + 1 } : cartItem)
-                : [...prevItems, { ...item, quantity: 1 }]
+                ? prevItems.map(cartItem => sameLine(cartItem, item) ? { ...cartItem, quantity: cartItem.quantity + count } : cartItem)
+                : [...prevItems, { ...item, quantity: count }]
         );
     };
     
@@ -82,9 +86,10 @@ export const CartProvider = ({ children }) => {
     const toggleCart = () => {
         setIsCartOpen(!isCartOpen);
     };
+    const openCart = () => setIsCartOpen(true);
 
     return (
-        <CartContext.Provider value={{ cartItems, setCartItems, isCartOpen, toggleCart, addToCart, increaseQuantity, decreaseQuantity }}>
+        <CartContext.Provider value={{ cartItems, setCartItems, isCartOpen, toggleCart, openCart, addToCart, increaseQuantity, decreaseQuantity }}>
             {children}
         </CartContext.Provider>
     );

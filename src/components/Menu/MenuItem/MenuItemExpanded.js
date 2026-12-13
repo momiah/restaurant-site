@@ -1,46 +1,41 @@
-import React, { useEffect } from "react";
+// The item sheet: a centred dialog on larger screens, a sheet rising from the bottom
+// on phones. The options scroll; the quantity and add button stay pinned at the
+// bottom, so they're always in reach.
+import React, { useEffect, useId } from "react";
 import styled from "styled-components";
 import ItemDetails from "./ItemDetails";
 import ItemPhoto from "./ItemPhoto";
 import { useRestaurant } from "../../../restaurant/RestaurantContext";
 import { defaultTheme } from "../../../restaurant/defaultTheme";
-import { IoMdCloseCircleOutline } from "react-icons/io";
 
-const MenuItemExpanded = ({ item, onClose }) => {
+export const PHONE = "@media (max-width: 599px)";
+
+const MenuItemExpanded = ({ item, onClose, onAdded }) => {
   const { restaurant } = useRestaurant();
   const noImageUrl = restaurant?.theme?.noImageUrl || defaultTheme.noImageUrl;
+  const titleId = `item-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   useLockPageScroll();
-  const handleContentClick = (e) => {
-    e.stopPropagation();
-  };
+  useCloseOnEscape(onClose);
 
   return (
-    <ContentContainer onClick={handleContentClick}>
-      {/* Sticky, so it stays reachable while the popup scrolls on phones. */}
-      <CloseButton type="button" onClick={onClose} aria-label="Close">
-        <IoMdCloseCircleOutline />
-      </CloseButton>
-
-      <ItemContainer>
-        <ItemImage src={item.imageUrl} fallback={noImageUrl} alt={item.name} />
-        <ItemDetails
-          name={item.name}
-          description={item.description}
-          price={item.price}
-          extras={item.extras}
-          protein={item.protein}
-          secondProtein={item.secondProtein}
-          thirdProtein={item.thirdProtein}
-
-          image={item.imageUrl}
-        />
-      </ItemContainer>
-    </ContentContainer>
+    <Sheet role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+      <TopBar>
+        <TopName aria-hidden="true">{item.name}</TopName>
+        <CloseButton type="button" onClick={onClose} aria-label="Close">×</CloseButton>
+      </TopBar>
+      <ItemDetails
+        key={item.name}
+        item={item}
+        titleId={titleId}
+        onAdded={onAdded}
+        photo={<Photo src={item.imageUrl} fallback={noImageUrl} alt={item.name} />}
+      />
+    </Sheet>
   );
 };
 
-// While the popup is open, the page behind it mustn't scroll; swipes scroll the
-// popup instead. Pinning the body (position: fixed) is what works on iOS Safari,
+// While the sheet is open, the page behind it mustn't scroll; swipes scroll the
+// sheet instead. Pinning the body (position: fixed) is what works on iOS Safari,
 // where overflow: hidden on the body alone is ignored for touch scrolling.
 function useLockPageScroll() {
   useEffect(() => {
@@ -55,105 +50,77 @@ function useLockPageScroll() {
   }, []);
 }
 
-// Photo and options side by side on desktop (photo centred vertically); stacked
-// on smaller screens (photo centred horizontally).
-const ItemContainer = styled.div({
-  width: "100%",
+function useCloseOnEscape(onClose) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+}
+
+const Sheet = styled.div({
+  position: "relative",
   display: "flex",
-  flexDirection: "row",
-  justifyContent: "space-between",
-  alignItems: "center",
-  "@media (max-width: 767px)": {
-    flexDirection: "column",
-    height: "auto", // Adjust height for mobile view
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    flexDirection: "column",
-    height: "auto", // Adjust height for tablet view
-  },
-  "@media (min-width: 1025px) and (max-width: 1920px)": {
-    flexDirection: "row", // Ensure layout remains horizontal
-    justifyContent: "space-between", // Space out the content
+  flexDirection: "column",
+  width: "min(560px, calc(100% - 32px))",
+  maxHeight: "88vh",
+  "@supports (max-height: 88dvh)": { maxHeight: "88dvh" },
+  background: "#ffffff",
+  borderRadius: 16,
+  overflow: "hidden",
+  boxShadow: "0 12px 40px rgba(0, 0, 0, 0.25)",
+  [PHONE]: {
+    width: "100%",
+    alignSelf: "flex-end",
+    maxHeight: "92vh",
+    "@supports (max-height: 92dvh)": { maxHeight: "92dvh" },
+    borderRadius: "16px 16px 0 0",
   },
 });
 
+// A bar of its own, so the close button never covers the options as they scroll.
+const TopBar = styled.div({
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  padding: "8px 8px 8px 20px",
+  borderBottom: "1px solid #ececec",
+});
+
+const TopName = styled.span({
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  fontWeight: 600,
+  color: "#5c5c5c",
+});
+
 const CloseButton = styled.button({
-  position: "sticky",
-  top: 0,
-  alignSelf: "flex-end",
-  zIndex: 2,
-  marginRight: 10,
-  marginBottom: -40,
+  flexShrink: 0,
   width: 40,
   height: 40,
   padding: 0,
   border: "none",
   borderRadius: "50%",
-  background: "rgba(255, 255, 255, 0.9)",
-  color: "#949494",
-  fontSize: "2rem",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+  background: "#f2f2f2",
+  color: "#171717",
+  fontSize: "1.6rem",
+  lineHeight: 1,
   cursor: "pointer",
 });
 
-const ContentContainer = styled.div({
-  backgroundColor: "white",
-  padding: "10px 0px",
-  display: "flex",
-  flexDirection: "column", // Changed to column for consistent layout
-  justifyContent: "flex-start",
-  alignItems: "center",
-  borderRadius: "10px",
-  position: "relative",
-  width: "40%",
-  margin: "5% auto",
-  maxHeight: "90vh",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
-  WebkitOverflowScrolling: "touch",
-  "@supports (max-height: 90dvh)": { maxHeight: "90dvh" },
-  "@media (max-width: 767px)": {
-    width: "90%",
-    padding: "10px 10px 20px",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    width: "75%",
-    padding: "20px 10px",
-  },
-  "@media (min-width: 1025px) and (max-width: 1920px)": {
-    width: "45%", // Adjust width to give more space
-    padding: "20px 20px",
-  },
+const Photo = styled(ItemPhoto)({
+  display: "block",
+  width: "100%",
+  height: 220,
+  objectFit: "contain",
+  background: "#ffffff",
+  padding: "12px 20px 0",
+  boxSizing: "border-box",
+  [PHONE]: { height: 180 },
 });
-
-const ItemImage = styled(ItemPhoto)({
-  alignSelf: "center",
-  marginRight: 10,
-  borderRadius: 16,
-  aspectRatio: "4 / 3",
-  objectFit: "cover",
-  flexShrink: 0,
-  height: "auto", // Adjust height to maintain aspect ratio
-  width: "100%", // Set width to 100% to fit container
-  maxWidth: "300px", // Limit maximum width
-  "@media (max-width: 480px)": {
-    margin: "0", // Add margin for mobile view
-  },
-  "@media (min-width: 480px) and (max-width: 767px)": {
-    margin: "10px 0", // Add margin for mobile view
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    margin: "10px 0", // Add margin for tablet view
-  },
-  "@media (min-width: 1025px) and (max-width: 1920px)": {
-    width: "45%", // Adjust width to give more space to text content
-    maxWidth: "400px", // Increase maximum width
-    marginRight: "5%", // Add some margin for spacing
-  },
-});
-
-
 
 export default MenuItemExpanded;

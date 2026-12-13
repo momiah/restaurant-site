@@ -10,8 +10,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROJECT=demo-menudock
-FIREBASE="rules-tests/node_modules/.bin/firebase"
-[ -x "$FIREBASE" ] || { echo "Run: npm --prefix rules-tests ci  (installs firebase-tools)"; exit 1; }
+# firebase-tools comes with either the journeys (e2e/) or the rules tests.
+FIREBASE="e2e/node_modules/.bin/firebase"
+[ -x "$FIREBASE" ] || FIREBASE="rules-tests/node_modules/.bin/firebase"
+[ -x "$FIREBASE" ] || { echo "Run: npm --prefix e2e ci  (installs firebase-tools)"; exit 1; }
 [ -d functions/node_modules ] || { echo "Run: npm --prefix functions ci"; exit 1; }
 
 # The emulator reads function secrets from functions/.secret.local (git-ignored).

@@ -1,151 +1,191 @@
-import React, { useState } from "react";
+// One menu category: its heading and a grid of item cards. Choosing a card opens the
+// item (MenuItemExpanded) to pick options and add it to the basket.
+//
+// Card layout: the text takes the flexible width and the photo is a fixed square on
+// the right, so names and descriptions are never squeezed into a narrow strip.
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import MenuItemExpanded from "./MenuItemExpanded";
 import { useRestaurant } from "../../../restaurant/RestaurantContext";
 import { defaultTheme } from "../../../restaurant/defaultTheme";
 import ItemPhoto from "./ItemPhoto";
+import { CardGrid, DESKTOP } from "../menuLayout";
+import { useCart } from "../../AddToCart/CartContext";
 
-const MenuItem = ({ menuItem }) => {
+const formatPrice = (price) => `£${Number(price || 0).toFixed(2)}`;
+
+const MenuItem = ({ menuItem, sectionId }) => {
   const { restaurant } = useRestaurant();
   const noImageUrl = restaurant?.theme?.noImageUrl || defaultTheme.noImageUrl;
-  const [ItemExpanded, setItemExpanded] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [added, setAdded] = useState(null);
+  const { openCart = () => {}, isCartOpen = false } = useCart() || {};
 
-  const handleItemClick = (item) => {
-    setItemExpanded(true);
-    setSelectedItem(item);
-  };
+  // "Added to basket" shows for a few seconds after the sheet closes.
+  useEffect(() => {
+    if (!added) return undefined;
+    const timer = setTimeout(() => setAdded(null), 4000);
+    return () => clearTimeout(timer);
+  }, [added]);
 
-  const handleClose = () => {
-    setItemExpanded(false);
-  };
 
   return (
-    <MenuItemWrapper>
-      <h2 id={menuItem.category} style={{ scrollMarginTop: "75px" }}>
-        {menuItem.category.toUpperCase()}
-      </h2>
-      {menuItem.items.map((items, index) => {
-        return (
-          <Item onClick={() => handleItemClick(items)} key={index}>
-            <ItemInfoContainer>
-              <Description>
-                <h2>{items.name}</h2>
-                <p>{items.description}</p>
-                <h4>£{items.price.toFixed(2)}</h4>
-              </Description>
-              <ItemImage src={items.imageUrl} fallback={noImageUrl} alt={items.name} />
-            </ItemInfoContainer>
-          </Item>
-        );
-      })}
-      {ItemExpanded && selectedItem && (
-        <ExpandedWrapper onClick={handleClose}>
-          <MenuItemExpanded item={selectedItem} onClose={handleClose} />
+    <Section id={sectionId} data-category={menuItem.category} aria-labelledby={`${sectionId}-title`}>
+      <SectionTitle id={`${sectionId}-title`}>{menuItem.category}</SectionTitle>
+      <CardGrid>
+        {(menuItem.items || []).map((item, index) => (
+          <Card key={index}>
+            <Text>
+              {/* The button's click area covers the whole card (OpenButton::after). */}
+              <Name>
+                <OpenButton type="button" onClick={() => setSelectedItem(item)}>{item.name}</OpenButton>
+              </Name>
+              {item.description && <Description>{item.description}</Description>}
+              <Price>{formatPrice(item.price)}</Price>
+            </Text>
+            <PhotoWrap>
+              <Photo src={item.imageUrl} fallback={noImageUrl} alt={item.name} />
+              <AddBadge aria-hidden="true">+</AddBadge>
+            </PhotoWrap>
+          </Card>
+        ))}
+      </CardGrid>
+      {selectedItem && (
+        <ExpandedWrapper onClick={() => setSelectedItem(null)}>
+          <MenuItemExpanded
+            item={selectedItem}
+            onClose={() => setSelectedItem(null)}
+            onAdded={({ line, quantity }) => {
+              setSelectedItem(null);
+              setAdded({ name: line.name, quantity, at: Date.now() });
+            }}
+          />
         </ExpandedWrapper>
       )}
-    </MenuItemWrapper>
+      {added && !isCartOpen && (
+        <Toast key={added.at} role="status">
+          <span>Added {added.quantity} × {added.name} to your basket</span>
+          <ToastButton type="button" onClick={() => { setAdded(null); openCart(); }}>View basket</ToastButton>
+        </Toast>
+      )}
+    </Section>
   );
 };
 
-const MenuItemWrapper = styled.div({
-  width: "40%",
-  margin: "20px",
-  border: "1px solid #DDDDDD",
-  fontSize: "1.2rem",
-  textAlign: "left",
-  padding: "20px",
-  borderRadius: "20px",
-  backgroundColor: "#FAFAFA",
-  "@media (max-width: 767px)": {
-    width: "90%",
-    fontSize: "1rem",
-    paddingLeft: "15px",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    width: "60%",
-    fontSize: "1.2rem",
-  },
-  "@media (min-width: 1025px) (max-width: 1920px)": {
-    width: "78%",
-    fontSize: "1.5rem",
-  },
+const Section = styled.section({
+  // Clear the sticky tab row when jumping to a category.
+  scrollMarginTop: 72,
+  marginTop: 24,
+  "&:first-of-type": { marginTop: 16 },
+  [DESKTOP]: { scrollMarginTop: 24, marginTop: 40, "&:first-of-type": { marginTop: 0 } },
 });
 
-const Item = styled.div({
-  border: "1px solid #DDDDDD",
+const SectionTitle = styled.h2(({ theme }) => ({
+  fontFamily: theme.fonts?.heading,
+  fontSize: 22,
+  fontWeight: 700,
+  lineHeight: 1.25,
+  letterSpacing: "-0.01em",
+  margin: "0 0 12px",
+  [DESKTOP]: { fontSize: 24, margin: "0 0 16px" },
+}));
 
-  marginBottom: "20px",
-  borderRadius: "20px",
-  backgroundColor: "white",
-  padding: "0 0 0 20px",
+const Card = styled.article({
+  "--photo": "112px",
+  position: "relative",
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
+  gap: 16,
+  alignItems: "stretch",
+  padding: 16,
+  background: "#ffffff",
+  border: "1px solid #ececec",
+  borderRadius: 12,
   cursor: "pointer",
-  transition: "background-color 0.3s ease, transform 0.3s ease",
-  "&:hover": {
-    backgroundColor: "#F5F5F5",
-    transform: "scale(1.01)",
-  },
-  "&:active": {
-    backgroundColor: "#D5D5D5",
-  },
+  textAlign: "left",
+  transition: "border-color 120ms ease-out, box-shadow 120ms ease-out",
+  "&:hover": { borderColor: "#d6d6d6", boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04)" },
+  "&:active": { background: "#fafafa" },
+  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  [DESKTOP]: { "--photo": "128px" },
 });
 
-const ItemImage = styled(ItemPhoto)({
-  objectFit: "cover",
-  flexShrink: 0,
-  height: "220px",
-  width: "265px",
-  margin: "25px",
-  borderRadius: "25px",
-  "@media (max-width: 767px)": {
-    height: "25%",
-    width: "25%",
-    margin: "15px",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    height: "200px",
-    width: "215px",
-    margin: "20px",
-  },
-});
+const OpenButton = styled.button(({ theme }) => ({
+  all: "unset",
+  cursor: "pointer",
+  "&::after": { content: '""', position: "absolute", inset: 0, borderRadius: 12 },
+  "&:focus-visible::after": { outline: `2px solid ${theme.colors.primary}`, outlineOffset: 2 },
+}));
 
-const Description = styled.div({
-  width: "500px",
-  padding: "20px 0",
-  fontSize: "20px",
-  h4: {
-    marginTop: "125px", // Default marginTop for larger screens
-  },
-  "@media (max-width: 767px)": {
-    width: "70%",
-    fontSize: "10px",
-    padding: "10px 0",
-    h4: {
-      marginTop: "20px", // Adjusted marginTop for mobile screens
-    },
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    width: "80%",
-    fontSize: "18px",
-    h4: {
-      marginTop: "80px", // Adjusted marginTop for tablet screens
-    },
-  },
-});
-
-const ItemInfoContainer = styled.div({
+const Text = styled.div({
   display: "flex",
-  flexDirection: "row",
-  justifyContent: "space-between",
-  gap: "50px",
-  "@media (max-width: 767px)": {
-    alignItems: "left",
-    gap: "10px",
-  },
-  "@media (min-width: 768px) and (max-width: 1024px)": {
-    gap: "30px",
-  },
+  flexDirection: "column",
+  minWidth: 0,
 });
+
+const Name = styled.h3(({ theme }) => ({
+  fontFamily: theme.fonts?.heading,
+  fontSize: 17,
+  fontWeight: 600,
+  lineHeight: 1.3,
+  margin: 0,
+  color: theme.colors.text,
+}));
+
+const Description = styled.p({
+  fontSize: 15,
+  lineHeight: 1.5,
+  color: "#5f5f5f", // 6.4:1 on white
+  margin: "6px 0 0",
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 2,
+  overflow: "hidden",
+  [DESKTOP]: { WebkitLineClamp: 3 },
+});
+
+const Price = styled.p(({ theme }) => ({
+  fontSize: 16,
+  fontWeight: 600,
+  margin: "auto 0 0",
+  paddingTop: 12,
+  color: theme.colors.text,
+}));
+
+const PhotoWrap = styled.div({
+  position: "relative",
+  width: "var(--photo)",
+  height: "var(--photo)",
+  flexShrink: 0,
+});
+
+const Photo = styled(ItemPhoto)({
+  width: "100%",
+  height: "100%",
+  aspectRatio: "1 / 1",
+  objectFit: "cover",
+  borderRadius: 10,
+  display: "flex",
+  span: { fontSize: "2rem" },
+});
+
+const AddBadge = styled.span(({ theme }) => ({
+  position: "absolute",
+  right: -6,
+  bottom: -6,
+  width: 36,
+  height: 36,
+  borderRadius: "50%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  background: "#ffffff",
+  color: theme.colors.text,
+  fontSize: 22,
+  fontWeight: 500,
+  lineHeight: 1,
+  boxShadow: "0 1px 3px rgba(0,0,0,0.18)",
+}));
 
 const ExpandedWrapper = styled.div({
   position: "fixed",
@@ -156,6 +196,36 @@ const ExpandedWrapper = styled.div({
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
+});
+
+const Toast = styled.div({
+  position: "fixed",
+  left: "50%",
+  bottom: "calc(20px + env(safe-area-inset-bottom, 0px))",
+  transform: "translateX(-50%)",
+  zIndex: 1100,
+  width: "min(520px, calc(100% - 32px))",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+  padding: "12px 12px 12px 18px",
+  borderRadius: 12,
+  background: "#171717",
+  color: "#ffffff",
+  fontSize: "0.95rem",
+  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.25)",
+});
+
+const ToastButton = styled.button({
+  flexShrink: 0,
+  border: "none",
+  borderRadius: 999,
+  padding: "8px 14px",
+  background: "#ffffff",
+  color: "#171717",
+  fontWeight: 700,
+  cursor: "pointer",
 });
 
 export default MenuItem;

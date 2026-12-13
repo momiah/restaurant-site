@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { describeChoices } from "../Menu/MenuItem/itemOptions";
 import styled from "styled-components";
 import { useCart } from "./CartContext";
 import CustomerForm from "./CustomerForm";
@@ -11,7 +12,6 @@ import Popup from "../Modals/Popup";
 import { paymentsUrl } from "../../config/emulators";
 import { isTakingOrders } from "../../restaurant/ordering";
 import { IoMdCloseCircleOutline } from "react-icons/io";
-import { FaRegPlusSquare, FaRegMinusSquare } from "react-icons/fa";
 import { CiSquareMinus, CiSquarePlus } from "react-icons/ci";
 
 const Cart = () => {
@@ -301,100 +301,21 @@ const Cart = () => {
             <CartDetails>
               {cartItems.length > 0 ? (
                 cartItems.map((item, index) => {
-                  const extrasPrice = item.extras.map(extra => extra.price).reduce((acc, currentVal) => acc + currentVal, 0)
-                  
-                  const originalPrice = (item.price - extrasPrice) * item.quantity
-                
+                  const choices = describeChoices(item);
                   return (
-                  <CartItem key={index}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: 10,
-                      }}
-                    >
-                      <h3>{item.name} ({item.quantity})</h3>
-                      £{originalPrice.toFixed(2)}
-                    </div>
-                    <p>
-                      {item.protein ? (
-                        <b>{item.protein.toUpperCase()}</b>
-
-                      ) : (
-                       null
-                      )}
-                    </p>
-                    <p>
-                      {item.secondProtein ? (
-                        <b>{item.secondProtein ? item.secondProtein.toUpperCase() : null}</b>
-                      ) : (
-                        null
-                      )}
-                    </p>
-                    <p>
-                      {item.thirdProtein ? (
-                        <b>{item.thirdProtein.toUpperCase()}</b>
-                      ) : (
-                        null
-                      )}
-                    </p>
-                    {item.extras &&
-                      item.extras.map((extra, idx) => {
-                        const extrasPrice = extra.price * item.quantity
-                        return (
-                        <div
-                          style={{
-                            flexDirection: "row",
-                            display: "flex",
-                            justifyContent: "space-between",
-                            marginTop: "-10px",
-                          }}
-                        >
-                          <p key={idx} style={{color: '#509B00'}}>{extra.type} </p>
-                          <p> £{extrasPrice.toFixed(2)}</p>
-                        </div>
-                      )})}
-                 
-                    <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                    <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                        }}
-                      ><FaRegMinusSquare style={{
-                        height: "25px",
-                        width: "25px",
-                      marginRight: 10,
-                    
-                        fontSize: 20,
-                        "&:active": {
-                          backgroundColor: "#333", // Darker color when the button is clicked
-                          transform: "scale(0.98)", // Slightly scale down the button when clicked
-                        },
-                      }} onClick={() =>
-                        decreaseQuantity(item)
-                      }/>
-                      <FaRegPlusSquare style={{
-                        height: "25px",
-                        width: "25px",
-               
-                        fontSize: 20,
-                        "&:active": {
-                          backgroundColor: "#333", // Darker color when the button is clicked
-                          transform: "scale(0.98)", // Slightly scale down the button when clicked
-                        },
-                      }}  onClick={() =>
-                        increaseQuantity(item)
-                      }/>
-                      </div>
-                    <p style={{ textAlign: "right", fontWeight: "bold" }}>
-                      £{(item.price * item.quantity).toFixed(2)}{" "}
-                      {/* Updated subtotal */}
-                    </p>
-                      </div>  
+                  <CartItem key={index} data-testid="basket-line">
+                    <LineTop>
+                      <LineName>
+                        <LineCount>{item.quantity} ×</LineCount> {item.name}
+                      </LineName>
+                      <LineTotal>£{(item.price * item.quantity).toFixed(2)}</LineTotal>
+                    </LineTop>
+                    {choices && <LineChoices>{choices}</LineChoices>}
+                    <LineStepper>
+                      <LineStepButton type="button" aria-label={`One fewer ${item.name}`} onClick={() => decreaseQuantity(item)}>−</LineStepButton>
+                      <span>{item.quantity}</span>
+                      <LineStepButton type="button" aria-label={`One more ${item.name}`} onClick={() => increaseQuantity(item)}>+</LineStepButton>
+                    </LineStepper>
                   </CartItem>
                 )})
               ) : (
@@ -746,5 +667,15 @@ const CheckoutButton = styled.button({
     transform: "scale(0.98)", // Slightly scale down the button when clicked
   },
 });
+
+
+// One basket line: "2 × Soft Taco  £5.90", its choices underneath, then − / +.
+const LineTop = styled.div({ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 });
+const LineName = styled.h3({ margin: 0, fontSize: "1rem" });
+const LineCount = styled.span({ fontVariantNumeric: "tabular-nums" });
+const LineTotal = styled.span({ fontWeight: 700, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" });
+const LineChoices = styled.p({ margin: "4px 0 0", color: "#5c5c5c", fontSize: "0.9rem" });
+const LineStepper = styled.div({ display: "inline-flex", alignItems: "center", gap: 12, marginTop: 8, border: "1px solid #d9d9d9", borderRadius: 999 });
+const LineStepButton = styled.button({ width: 36, height: 36, border: "none", background: "transparent", fontSize: "1.2rem", cursor: "pointer", borderRadius: 999 });
 
 export default Cart;

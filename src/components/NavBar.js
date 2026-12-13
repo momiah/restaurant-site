@@ -26,9 +26,10 @@ const Navbar = () => {
 const Nav = styled.nav(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     backgroundColor: theme.colors.navBar,
-    padding: '1rem',
+    // Line the name and basket up with the menu's edges (max 1200px, 32px gutters).
+    padding: '1rem max(16px, calc((100% - 1200px) / 2 + 32px))',
 }));
 
 const Brand = styled(Link)(({ theme }) => ({
