@@ -3,6 +3,7 @@
 // (and the link its owner uses to finish it) and creating the owner's tablet login.
 // Only callers with the `admin: true` custom claim may use them.
 const crypto = require("crypto");
+const {accountV2Body} = require("./stripeV2");
 const {FieldValue} = require("firebase-admin/firestore");
 
 /** A problem whose message is safe to show in the admin console. */
@@ -151,14 +152,10 @@ async function stripeOnboardingLink(db, stripe, {restaurantId, baseUrl, livemode
     if (!email) {
       throw new AdminError("failed-precondition", "Stripe needs the owner's email to set up their account. Create the owner login first, then try again.");
     }
-    account = await stripe.accounts.create({
-      type: "express",
-      country: "GB",
-      email,
-      capabilities: {card_payments: {requested: true}, transfers: {requested: true}},
-      business_profile: {name: r.name || restaurantId, product_description: "Takeaway food ordered online"},
-      metadata: {restaurantId},
-    });
+    // Created with Accounts v2 (Stripe no longer allows v1 for new platforms), then
+    // read back through v1 like every later check.
+    const created = await stripe.v2Accounts.create(accountV2Body({restaurantId, name: r.name || restaurantId, email}));
+    account = await stripe.accounts.retrieve(created.id);
     token = crypto.randomBytes(24).toString("hex");
     await ref.set({accountId: account.id, token, livemode, createdAt: FieldValue.serverTimestamp()});
   }

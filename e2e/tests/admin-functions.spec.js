@@ -23,10 +23,14 @@ test("Create Stripe account → owner's link → Check Stripe → ready", async 
   expect(status).toMatchObject({ ready: false, chargesEnabled: false, livemode: false });
   expect(url).toMatch(new RegExp(`^${PAYMENTS}/stripe-onboarding\\?r=${NEW}&t=[0-9a-f]{48}$`));
   const account = (await db.doc(`fakeStripe/data/accounts/${accountId}`).get()).data();
-  expect(account.params).toMatchObject({
-    type: "express", country: "GB", email: "hello@new-kitchen.test",
-    capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
-    business_profile: { name: "New Kitchen" }, metadata: { restaurantId: NEW },
+  // Created with Stripe Accounts v2 (v1 account creation is closed to new platforms).
+  expect(account.v2Request).toMatchObject({
+    display_name: "New Kitchen", contact_email: "hello@new-kitchen.test", identity: { country: "GB" }, dashboard: "express",
+    configuration: {
+      merchant: { capabilities: { card_payments: { requested: true } } },
+      recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+    },
+    metadata: { restaurantId: NEW },
   });
 
   // Asking again reuses the account and the link (what "copy the link" hands out).

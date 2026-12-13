@@ -13,6 +13,7 @@ const loyalty = require("./loyalty");
 const checkout = require("./checkout");
 const platformAdmin = require("./platformAdmin");
 const fakeStripe = require("./fakeStripe");
+const {v2Accounts} = require("./stripeV2");
 
 // Configuration. Keys are Cloud Secret Manager secrets (firebase deploy asks for any
 // that aren't set yet); the platform fee is a plain param, set in functions/.env.
@@ -49,9 +50,12 @@ const paymentsBaseUrl = () => process.env.FUNCTIONS_EMULATOR === "true" ?
 let stripeClient;
 const stripe = () => {
   if (!stripeClient) {
-    stripeClient = usingFakeStripe ?
-      fakeStripe.createFakeStripe(firestore, {baseUrl: paymentsBaseUrl()}) :
-      require("stripe")(stripeSecretKey.value());
+    if (usingFakeStripe) {
+      stripeClient = fakeStripe.createFakeStripe(firestore, {baseUrl: paymentsBaseUrl()});
+    } else {
+      stripeClient = require("stripe")(stripeSecretKey.value());
+      stripeClient.v2Accounts = v2Accounts(stripeSecretKey.value());
+    }
   }
   return stripeClient;
 };
