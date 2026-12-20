@@ -10,6 +10,7 @@ const cors = require("cors");
 const {markOrderPaid} = require("./orders");
 const menuImport = require("./menuImport");
 const loyalty = require("./loyalty");
+const account = require("./account");
 const checkout = require("./checkout");
 const platformAdmin = require("./platformAdmin");
 const fakeStripe = require("./fakeStripe");
@@ -252,6 +253,25 @@ exports.claimLoyaltyPoints = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError("failed-precondition", "Verify your email address to collect points.");
   }
   return loyalty.claimUnclaimedPoints(firestore, {uid: context.auth.uid, email: token.email}, restaurantId);
+});
+
+// Loyalty app → My Account → Delete account (see account.js). The app asks for the
+// password again first, so this only accepts a sign-in from the last few minutes:
+// someone picking up an unlocked phone can't delete the account.
+const RECENT_SIGN_IN_SECONDS = 10 * 60;
+exports.deleteMyAccount = functions.https.onCall(async (data, context) => {
+  const token = context.auth && context.auth.token;
+  if (!token) throw new functions.https.HttpsError("unauthenticated", "Please sign in again.");
+  if (!token.auth_time || Date.now() / 1000 - token.auth_time > RECENT_SIGN_IN_SECONDS) {
+    throw new functions.https.HttpsError("failed-precondition", "Please enter your password again to delete your account.", {reason: "recent-login-required"});
+  }
+  try {
+    return await account.deleteCustomerAccount(firestore, admin.auth(), {uid: context.auth.uid, restaurantId: data && data.restaurantId});
+  } catch (err) {
+    if (err instanceof account.AccountError) throw new functions.https.HttpsError(err.code, err.message);
+    console.error("deleteMyAccount", err);
+    throw new functions.https.HttpsError("internal", "We couldn't delete your account. Please try again.");
+  }
 });
 
 // ---------------------------------------------------------------------------

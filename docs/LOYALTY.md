@@ -43,3 +43,19 @@ The order confirmation page shows what the order earned ("You earned 20 points",
 - **Redeeming rewards.** Tiers are shown in the app (`REWARD_TIERS`); redeeming them at
   checkout is the next step.
 - **Refunds** don't take points back yet.
+
+## Deleting an account
+
+The loyalty app's **My Account → Delete account** calls `deleteMyAccount({ restaurantId })`
+(`functions/account.js`). Both app stores require deletion inside the app. It:
+
+- deletes `restaurants/{id}/customers/{uid}` with its `pointsHistory`, and any
+  `unclaimedPoints` held for the customer's email at that restaurant;
+- removes the customer's name, phone, address, notes and uid from their orders, and
+  marks them `customerDeleted: true`. The orders themselves stay as sales records;
+- deletes the Firebase Auth login, unless another restaurant's app still has a profile
+  for it, since one login is shared across the platform.
+
+It refuses while one of their paid orders is still `placed`, `preparing` or `ready`, for
+restaurant-owner and admin logins, and for sign-ins older than 10 minutes (the app asks
+for the password again first).
